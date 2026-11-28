@@ -82,6 +82,26 @@ export class SessionService {
         : { ...emptySession(), sequence: this.sequence };
     return structuredClone(state);
   }
+  publishingContext(owner: number, ref: SessionRef, allowBlocked: boolean) {
+    const c = this.context;
+    if (
+      !c ||
+      c.owner !== owner ||
+      c.snapshot.sessionId !== ref.sessionId ||
+      c.snapshot.generation !== ref.generation ||
+      !this.live(c) ||
+      this.paused ||
+      c.snapshot.stopping ||
+      c.snapshot.switching ||
+      c.snapshot.amqps.checking ||
+      !available(c.snapshot.amqps.phase) ||
+      !c.amqps.handle ||
+      c.amqps.handle.vhost !== c.snapshot.profile?.vhost ||
+      (!allowBlocked && c.snapshot.flow === "blocked")
+    )
+      return undefined;
+    return { connection: c.amqps.handle, revision: c.revision };
+  }
   // Main-only authorization context; never exposed by the bridge.
   managementContext(
     owner: number,

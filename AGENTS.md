@@ -106,9 +106,9 @@ sem autorizar a execução da 3A.
 
 ## Estado e retomada
 
-- Etapa atual: **6E — gate concluído, aprovado e registrado**.
-- Última etapa concluída e aprovada: **6E — gate de remoção de bindings**.
-- Última entrega registrada: `test(bindings): verify binding removal behavior` em `main`, com pai `8ca3aa6`.
+- Etapa atual: **7A — publicação AMQPS concluída e aprovada**.
+- Última etapa concluída e aprovada: **7A — publicação AMQPS com confirmações**.
+- Última entrega registrada: `feat(messages): add confirmed AMQPS publishing` em `main`, com pai `967b47e`.
 - Mudança da barra macOS em `9401448` preservada.
 - Próxima ação: aguardar solicitação para preparar o próximo contrato.
 
@@ -788,3 +788,46 @@ A decisão de produto e o commit aguardam aceite.
 Em 2026-11-21, “Aprovo” aceitou manter a remoção de bindings indisponível
 até ser possível preservar as exchanges e garantir o vínculo confirmado.
 O aceite abrange o commit local `test(bindings): verify binding removal behavior`.
+
+## Preparação vigente — 7A
+
+“Continue de onde parou” iniciou a preparação após `967b47e`.
+O [contrato 7A](docs/05-roadmap/roadmap.md#contrato-7a--publicação-amqps-com-confirmações)
+está **Proposed**. A proposta cobre uma publicação AMQPS explícita por
+ação, com confirmação do broker, falta de rota, rejeição e resultado
+incerto. O gate em RabbitMQ 4.4.0 e 4.3.6 isolados, a integração e as
+verificações de 7A-D01–06 e 7A-01–07 aguardam aprovação do contrato.
+
+## Execução aprovada — 7A
+
+“Aprovo” autorizou executar 7A-D01–06 e 7A-01–07 em 2027-01-28.
+Começar pelo gate do adapter em 4.4.0 e 4.3.6 isolados. A integração
+depende do resultado. Mudanças de semântica, cliente ou limites, bem
+como a conclusão e o commit, exigem decisão própria.
+
+Gate completo passou 28 grupos nas duas versões. A integração autorizada
+prossegue com autoridade e contexto no main e dois métodos específicos.
+
+## Verificação do publicador — 7A
+
+A ponte tem 41 métodos específicos. O main mantém a autoridade sobre a
+sessão e a vaga de publicação. A tela, o Guia e a Ajuda acompanham
+FR-015–018. Ver [evidências](docs/07-testing/publishing-7a.md) e os
+resultados no PROJECTS. O aceite de conclusão e o commit são posteriores
+à verificação do executável.
+
+## Resultado vigente — 7A pronta para revisão
+
+Gate 28, check 327 mais seis Node, package macOS arm64, 14 smokes e
+18 verificações na matriz do executável passaram. Guia/Ajuda têm
+22 tópicos. O aceite da conclusão e do commit local
+`feat(messages): add confirmed AMQPS publishing` está pendente.
+
+## Conclusão 7A aprovada
+
+Em 2027-01-28, “Aprovo” aceitou a conclusão da 7A e autorizou o commit
+local `feat(messages): add confirmed AMQPS publishing`. Os 41 arquivos
+e o ASAR conferiram com a revisão apresentada. O aceite mantém as
+limitações de plataforma e de topologia registradas nas
+[evidências](docs/07-testing/publishing-7a.md). A Etapa 8 segue
+sujeita a solicitação e contrato próprios.

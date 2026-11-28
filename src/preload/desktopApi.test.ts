@@ -71,6 +71,8 @@ describe("preload API", () => {
         "declareSessionExchange",
         "cancelExchangeDeclaration",
         "createSessionBinding",
+        "publishSessionMessage",
+        "cancelMessagePublish",
         "cancelBindingCreation",
         "purgeSessionQueue",
         "cancelQueuePurge",

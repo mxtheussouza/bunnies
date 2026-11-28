@@ -7,6 +7,8 @@ import { ConnectionTestService } from "./connections/connectionTestService";
 import { ConnectionActivity } from "./connections/activity";
 import { ManagementService } from "./management/service";
 import { registerManagementIpc } from "./ipc/management";
+import { registerPublishingIpc } from "./ipc/publishing";
+import { PublishingService } from "./publishing/service";
 import { SessionService } from "./sessions/sessionService";
 import { registerSessionIpc } from "./ipc/session";
 import { registerConnectionsIpc } from "./ipc/connections";
@@ -65,6 +67,12 @@ if (squirrelStartup) {
       );
       const brokerSession = new SessionService(profiles, activity);
       const management = new ManagementService(brokerSession, profiles);
+      const publishing = new PublishingService(brokerSession, profiles);
+      const disposePublishing = registerPublishingIpc(
+        getAppWindow,
+        entry,
+        publishing,
+      );
       const disposeSessions = registerSessionIpc(
         getAppWindow,
         entry,
@@ -81,6 +89,7 @@ if (squirrelStartup) {
         if (quitting) return;
         event.preventDefault();
         quitting = true;
+        publishing.dispose();
         management.dispose();
         void brokerSession.dispose().finally(() => app.quit());
       });
@@ -91,6 +100,7 @@ if (squirrelStartup) {
         connectionTests,
       );
       app.once("will-quit", () => {
+        disposePublishing();
         disposeManagement();
         management.dispose();
         disposeSessions();

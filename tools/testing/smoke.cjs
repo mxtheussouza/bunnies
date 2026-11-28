@@ -278,7 +278,7 @@ async function smoke() {
         .count(),
       1,
     );
-    for (const name of ["Visão geral", "Publicar"]) {
+    for (const name of ["Visão geral"]) {
       const button = page.getByRole("button", { name, exact: true });
       assert.equal(await button.getAttribute("aria-disabled"), "true");
       await button.focus();

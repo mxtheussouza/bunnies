@@ -196,3 +196,11 @@ bindings de entrada e saída no vhost da sessão. A 6B acrescenta a declaração
 e a conferência dos quatro tipos básicos. A 6D acrescenta criação de bindings com
 conferência de identidade.
 A exclusão de exchanges e a remoção de bindings continuam pendentes. [M04](../04-modules/04-exchange-management.md).
+
+## Publicação 7A
+
+MVP-M01/M02 têm implementação no publicador com Texto/JSON e canal
+confirm. O aplicativo distingue falta de rota, confirmação, rejeição,
+resultado incerto e recusa anterior ao envio. A matriz e as limitações
+da entrega são acompanhadas no [M05](../04-modules/05-message-management.md)
+e no [estado atual](../05-roadmap/current-stage.md).

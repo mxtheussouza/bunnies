@@ -5,7 +5,7 @@ import type { ThemePreference } from "@src/providers/ThemeMode";
 import Icon from "../components/Icon";
 
 export type LocalPage =
-  "connections" | "queues" | "exchanges" | "about" | "help";
+  "connections" | "queues" | "exchanges" | "publish" | "about" | "help";
 type Props = {
   page: LocalPage;
   onNavigate(page: LocalPage): void;
@@ -17,7 +17,7 @@ const destinations = [
   { label: "Visão geral", icon: "overview" },
   { label: "Filas", icon: "queues", destination: "queues" },
   { label: "Exchanges", icon: "exchanges", destination: "exchanges" },
-  { label: "Publicar", icon: "publish" },
+  { label: "Publicar", icon: "publish", destination: "publish" },
   { label: "Conexões", icon: "connection", destination: "connections" },
 ] as const;
 
@@ -70,7 +70,7 @@ export default function NavigationSidebar({
         })}
       </nav>
       <p id={`${id}-unavailable`} className="navigation-reason">
-        Visão geral e publicação ainda indisponíveis.
+        Visão geral ainda indisponível.
       </p>
       <div className="sidebar-preferences">
         <div className="theme-picker">

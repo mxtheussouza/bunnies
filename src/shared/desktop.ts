@@ -2,6 +2,7 @@ import type { ConnectionsApi } from "./connections";
 import type { ProfilesApi } from "./profiles";
 import type { ManagementApi } from "./management";
 import type { SessionApi } from "./session";
+import type { PublishingApi } from "./publishing";
 export const DESKTOP_CHANNEL = "bunnies:desktop";
 
 export const viewActions = [
@@ -46,7 +47,12 @@ export const desktopErrorMessages: Record<DesktopErrorCode, string> = {
 };
 
 export interface DesktopApi
-  extends ProfilesApi, ConnectionsApi, SessionApi, ManagementApi {
+  extends
+    ProfilesApi,
+    ConnectionsApi,
+    SessionApi,
+    ManagementApi,
+    PublishingApi {
   getInfo(): Promise<DesktopResult<DesktopInfo>>;
   close(): Promise<DesktopResult>;
   quit(): Promise<DesktopResult>;

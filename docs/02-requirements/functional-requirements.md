@@ -177,3 +177,11 @@ continua pendente. [Evidências](../07-testing/exchange-declaration-6b.md).
 FR-014 passa a incluir criação para fila classic/quorum e para exchange
 de tipo básico. A confirmação usa a identidade do broker no mesmo par.
 [Evidências](../07-testing/binding-create-6d.md).
+
+## Incremento 7A — Publicação
+
+FR-015–018 são tratados no [M05](../04-modules/05-message-management.md).
+O formulário publica Texto ou JSON no vhost ativo via AMQPS, com
+propriedades e headers tipados. Cada envio explícito tem um resultado
+correlacionado. Um retorno de falta de rota prevalece sobre o ack.
+Uma falha após possível envio pode deixar o resultado incerto.

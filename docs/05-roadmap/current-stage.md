@@ -1,20 +1,26 @@
 # Estado atual do projeto
 
-Atualizado em: 2026-11-21. Ler [PROJECTS_STATUS.md](../../PROJECTS_STATUS.md) antes
+Atualizado em: 2027-01-28. Ler [PROJECTS_STATUS.md](../../PROJECTS_STATUS.md) antes
 de cada Task; atualizá-lo em cada bloco/fase/alteração.
 
 | Campo | Estado |
 | --- | --- |
-| Etapa atual | 6E — validação da remoção de bindings |
-| Status | Gate concluído e aprovado. Remoção de bindings indisponível |
-| Última etapa concluída | 6E — gate de remoção de bindings |
-| Última entrega registrada | `test(bindings): verify binding removal behavior` em `main`, com pai `8ca3aa6` |
-| Decisões aprovadas | ADRs 0001–0009, MVP/requisitos/design e decisão da 6C de manter a exclusão indisponível e 6E de manter a remoção indisponível |
+| Etapa atual | 7A — publicação AMQPS com confirmações |
+| Status | Concluída, aprovada e registrada localmente |
+| Última etapa concluída | 7A — publicação AMQPS com confirmações |
+| Última entrega registrada | `feat(messages): add confirmed AMQPS publishing` em `main`, com pai `967b47e` |
+| Decisões aprovadas | ADRs 0001–0009, MVP/requisitos/design, contrato e conclusão da 7A e decisões da 6C e 6E |
 | Decisões pendentes | Preservação das exchanges e identidade do binding confirmado. Proteção para bindings de entrada e identidade da exchange confirmada, além de garantia no broker para exclusão condicional de filas (FR-010) |
-| Tarefas concluídas | 6E com 36 verificações, 36 na regressão da 6D e check 320 + seis Node |
-| Tarefas pendentes | Exclusões de exchanges e filas, remoção de bindings e validação nativa em Windows e Linux |
+| Tarefas concluídas | 7A com gate 28, check 327 + seis Node, package, 14 smokes e 18 verificações na matriz do executável |
+| Tarefas pendentes | Exclusões de exchanges e filas, remoção de bindings e validação nativa nos demais alvos |
 | Problemas conhecidos | Quorum rejeita condições de exclusão e stream as ignora no código das versões de referência. Vhost `detailed` colide com a rota global de listagem de filas. Paginação HTTP de vhosts retorna 500 na matriz e GET individual exige admin |
-| Próxima ação | Aguardar solicitação para preparar o próximo contrato. [Evidências da 6E](../07-testing/binding-delete-6e.md) |
+| Próxima ação | Aguardar solicitação para preparar o próximo contrato. [Evidências da 7A](../07-testing/publishing-7a.md) |
+
+A solicitação “Continue de onde parou” iniciou a preparação documental em
+`main`, com árvore limpa em `967b47e`. O contrato define o gate de
+publicação, roteamento e falhas nas duas versões fixadas antes da integração.
+Em 2027-01-28, “Aprovo” aceitou a conclusão e o commit local da 7A.
+O aceite mantém a validação em macOS arm64 e brokers de nó único.
 
 “Autorizado” aceitou o [contrato 4A.2C](roadmap.md). O gate inicial reprovou e
 interrompeu trabalho dependente; o proprietário então autorizou explicitamente

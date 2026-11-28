@@ -10,7 +10,9 @@ import {
 import { parseAmqpsEndpoint } from "../../shared/amqpsEndpoint";
 import { boundedManagementText } from "../../shared/management";
 import type { ProfileErrorCode } from "../../shared/profiles";
+import type { PublishMessage, PublishOutcome } from "../../shared/publishing";
 import { ProfileFailure } from "../profiles/errors";
+import { confirmPublish } from "../publishing/confirmPublish";
 import type { StoredTrust } from "../security/profileCa";
 export type AmqpsInput = {
   amqpsUrl: string;
@@ -24,6 +26,11 @@ export type AmqpsEvent =
 export type AmqpsConnection = {
   vhost: string;
   flow: "unknown" | "blocked" | "unblocked";
+  publishOnce(
+    message: PublishMessage,
+    signal: AbortSignal,
+    canSend: () => boolean,
+  ): Promise<PublishOutcome>;
   close(): Promise<boolean>;
   destroy(): void;
 };
@@ -82,6 +89,7 @@ export function openAmqpsConnection(
       timer: ReturnType<typeof setTimeout> | undefined;
     let completeClose: ((confirmed: boolean) => void) | undefined,
       closeResult: Promise<boolean> | undefined;
+    let publishChannel: "occupied" | "unconfirmed" | undefined;
     const release = () => {
       done = true;
       clearImmediate(immediate);
@@ -116,6 +124,27 @@ export function openAmqpsConnection(
     const handle: AmqpsConnection = {
       vhost,
       flow: "unknown",
+      publishOnce(message, publishSignal, canSend) {
+        if (done || closing || !opened || !model || handle.flow === "blocked")
+          return Promise.resolve({ status: "notSent", code: "UNAVAILABLE" });
+        if (publishChannel)
+          return Promise.resolve({
+            status: "notSent",
+            code: publishChannel === "unconfirmed" ? "CHANNEL_PENDING" : "BUSY",
+          });
+        publishChannel = "occupied";
+        return confirmPublish(model, message, {
+          signal: publishSignal,
+          canSend: () =>
+            !done && !closing && handle.flow !== "blocked" && canSend(),
+          releaseChannel: () => {
+            publishChannel = undefined;
+          },
+          markCloseUnconfirmed: () => {
+            publishChannel = "unconfirmed";
+          },
+        });
+      },
       destroy: () => fail(new ProfileFailure("AMQP_CANCELLED")),
       close() {
         if (closeResult) return closeResult;

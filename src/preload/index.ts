@@ -1,4 +1,5 @@
 import { MANAGEMENT_CHANNEL } from "../shared/management";
+import { PUBLISH_CHANNEL } from "../shared/publishing";
 import { contextBridge, ipcRenderer } from "electron";
 import { CONNECTIONS_CHANNEL } from "../shared/connections";
 import { PROFILES_CHANNEL } from "../shared/profiles";
@@ -35,6 +36,7 @@ if (process.isMainFrame) {
         };
       },
       request => ipcRenderer.invoke(MANAGEMENT_CHANNEL, request),
+      request => ipcRenderer.invoke(PUBLISH_CHANNEL, request),
     ),
   );
 }

@@ -243,3 +243,14 @@ cabeçalhos, profundidade e nomes da 6A se aplicam. A conferência de `.`
 e `..` lê até 200 itens do mesmo par. O formulário admite 16 argumentos,
 com chave de até 64 bytes UTF-8, texto de até 255 bytes UTF-8 ou valor
 booleano ou inteiro de 32 bits com sinal.
+
+## Sublimites da publicação 7A
+
+O [contrato 7A](../05-roadmap/roadmap.md#contrato-7a--publicação-amqps-com-confirmações)
+aplica os tetos de NFR-009 e NFR-012–017 à sessão AMQPS.
+
+| Requisito | Aplicação na 7A |
+| --- | --- |
+| NFR-009/012 | Uma chamada de publicação por ação explícita, sem replay. Reconferência do dono, sessão, geração, revisão e conexão antes do envio. Cancelamento antes do envio e após possível envio têm resultados distintos |
+| NFR-013/017 | Uma operação por sessão, com prazo total de 30 s e até 10 s por confirm. Encerramento do canal com janela de 1 s. Novo canal depende da liberação do anterior ou do encerramento da conexão |
+| NFR-015/016 | Payload UTF-8 de até 1 MiB, JSON de até 16 níveis e envelope de até 2 MiB. Até 64 headers primitivos. Um frame completo de propriedades e headers de até 4 KiB. Nomes, routing key, content type e IDs AMQP de até 255 bytes cada |

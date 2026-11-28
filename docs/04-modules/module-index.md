@@ -57,7 +57,7 @@ operação destrutiva só podem usar brokers/recursos isolados e reproduzíveis.
 | M02 | Planejado; não implementado | `02-dashboard.md` | Conjunto de métricas; fonte, atualização e layout |
 | M03 | Listagem e detalhe 5A, declaração 5B e purge 5C.1 concluídos e aprovados | [Gerenciamento de filas](03-queue-management.md) | Exclusão condicional e validação nativa por SO |
 | M04 | Leitura de exchanges e bindings na 6A, declaração de exchanges na 6B e criação de bindings na 6D | [Gerenciamento de exchanges e bindings](04-exchange-management.md) | Validação por SO, exclusão de exchanges e remoção de bindings |
-| M05 | Planejado; não implementado | `05-message-management.md` | Propriedades/headers; limites; confirms e semântica de resultado |
+| M05 | Publicação AMQPS Texto/JSON implementada na 7A | [Publicação de mensagens](05-message-management.md) | Validação e aceite da entrega no estado atual. Consumo e inspeção fora da 7A |
 | M06 | Planejado; não implementado | `06-administration.md` | Matriz de permissão/capacidade e recorte pós-MVP |
 | M07 | Planejado; não implementado | `07-monitoring.md` | Frequência, backoff, retenção em memória e diagnóstico |
 | M08 | Temas/teclado 3B; Ajuda offline DOC.1 aprovada; demais ferramentas planejadas | `08-productivity-tools.md` | Homologação por SO; privacidade e prioridade das ferramentas posteriores |

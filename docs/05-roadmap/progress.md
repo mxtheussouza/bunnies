@@ -1276,3 +1276,49 @@ decisão sobre preservar exchanges e identidade confirmada está pendente.
 
 “Aprovo” aceitou manter a remoção indisponível e autorizou
 o commit local `test(bindings): verify binding removal behavior`. [Evidências](../07-testing/binding-delete-6e.md).
+
+## 2027-01-28 — Contrato 7A proposto
+
+“Continue de onde parou” iniciou o planejamento após `967b47e`.
+O [contrato 7A](roadmap.md#contrato-7a--publicação-amqps-com-confirmações)
+propõe publicação Texto/JSON com canal confirm da sessão AMQPS e uma
+mensagem por ação. O gate mede roteamento, rejeição, perda de resposta
+e ciclo de vida do canal em RabbitMQ 4.4.0 e 4.3.6 isolados. A execução
+do gate e a integração aguardam aprovação do contrato.
+
+## 2027-01-28 — Execução autorizada da 7A
+
+“Aprovo” aceitou executar o contrato apresentado. A primeira fase
+cobre o adapter e o gate nas duas versões fixadas. Após o gate, a
+integração depende do atendimento aos critérios aprovados.
+
+## 2027-01-28 — Gate da 7A passou
+
+O adapter passou 14 grupos em cada RabbitMQ 4.4.0 e 4.3.6, incluindo
+bloqueio real, confirmação, retorno, nack parcial e ciclo de vida.
+Os recursos do harness foram removidos. A integração foi retomada.
+
+## 2027-01-28 — Publicador 7A integrado
+
+O publicador e os dois novos métodos IPC foram integrados. Guia e
+Ajuda têm 22 tópicos. Check com 327 testes e seis Node e package
+macOS arm64 passaram. O gate final repetiu os 28 grupos após a
+implementação do estado de fechamento pendente. Os smokes de
+regressão e a matriz do executável estão em execução.
+[Evidências](../07-testing/publishing-7a.md).
+
+## 2027-01-28 — 7A pronta para revisão
+
+Passaram o gate com 28 grupos, check 327 mais seis Node, package,
+14 smokes e 18 verificações na matriz RabbitMQ do mesmo ASAR em
+macOS arm64. Guia e Ajuda têm 22 tópicos. A conclusão e o commit
+local `feat(messages): add confirmed AMQPS publishing` aguardam aceite.
+[Evidências](../07-testing/publishing-7a.md).
+
+## 2027-01-28 — Conclusão da 7A aprovada
+
+“Aprovo” aceitou a conclusão e o commit local
+`feat(messages): add confirmed AMQPS publishing`. Os 41 arquivos e
+o ASAR coincidiram com a revisão apresentada. A aprovação abrange
+o recorte verificado em macOS arm64 e brokers de nó único.
+[Evidências](../07-testing/publishing-7a.md).

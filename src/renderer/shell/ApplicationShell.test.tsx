@@ -71,10 +71,11 @@ describe("offline application shell", () => {
     ).toBeTruthy();
     expect(screen.getByText("HTTPS sem sessão")).toBeTruthy();
     expect(screen.getByText("AMQPS sem sessão")).toBeTruthy();
-    for (const name of ["Visão geral", "Publicar"])
-      expect(
-        screen.getByRole("button", { name }).getAttribute("aria-disabled"),
-      ).toBe("true");
+    expect(
+      screen
+        .getByRole("button", { name: "Visão geral" })
+        .getAttribute("aria-disabled"),
+    ).toBe("true");
     expect(getInfo).not.toHaveBeenCalled();
     expect(screen.queryByRole("table")).toBeNull();
     expect(screen.queryByRole("button", { name: "Testar conexão" })).toBeNull();

@@ -26,6 +26,7 @@ Use este guia para organizar perfis locais de RabbitMQ e entender os controles d
 - [Consultar exchanges e bindings](#consultar-exchanges)
 - [Declarar uma exchange](#declarar-exchange)
 - [Criar um binding](#criar-binding)
+- [Publicar mensagem](#publicar-mensagem)
 - [Funções de broker ainda indisponíveis](#funcoes-de-broker)
 
 <a id="disponibilidade"></a>
@@ -36,7 +37,7 @@ Esta é uma versão em desenvolvimento. Você pode organizar perfis locais, conf
 
 Salvar ou selecionar um perfil não conecta ao broker. Testar HTTPS e Testar AMQPS usam conexões transitórias. Conectar mantém uma conexão AMQPS e verifica a autenticação HTTPS periodicamente. Os dois endereços são independentes: o aplicativo não comprova que apontam ao mesmo broker.
 
-Exchanges permite consultar e declarar exchanges no vhost ativo. Visão geral e Publicar permanecem indisponíveis. A sessão atual não abre canais nem publica ou consome mensagens. Senhas protegidas salvas no dispositivo continuam indisponíveis; use senha somente nesta execução.
+Exchanges permite consultar e declarar exchanges no vhost ativo. Publicar envia uma mensagem explícita por AMQPS no vhost ativo. Visão geral, consumo e inspeção de mensagens permanecem indisponíveis. Senhas protegidas salvas no dispositivo continuam indisponíveis; use senha somente nesta execução.
 
 <a id="primeiros-passos"></a>
 
@@ -381,6 +382,41 @@ O binding altera o roteamento no broker. Abra uma exchange compatível e acione 
 | Routing key | Use a chave exata, que pode ficar vazia. Direct usa igualdade, topic aceita padrões e fanout e headers roteiam independentemente da chave. | — |
 | Argumentos | Use chaves únicas e valores texto, booleano ou inteiro de 32 bits com sinal. Para headers, escolha Todos (all) ou Qualquer um (any) e informe pelo menos um critério. | — |
 
+<a id="publicar-mensagem"></a>
+
+## Publicar mensagem
+
+Abra Publicar ou use Publicar nesta exchange no detalhe de uma exchange. O cabeçalho mostra conexão, ambiente e vhost. A sessão precisa ter AMQPS disponível. A permissão para publicar e o destino são avaliados pelo RabbitMQ no envio.
+
+O aplicativo abre um canal de confirmação por envio. Cada ação publica uma mensagem. Em produção, confira ambiente, conexão, vhost, exchange e routing key no diálogo de revisão.
+
+1. Selecione a exchange padrão ou informe o nome exato de uma exchange nomeada. Digite a routing key, se aplicável.
+2. Escolha Texto ou JSON. Informe o payload e confira o contador de bytes UTF-8.
+3. Preencha as propriedades necessárias. Use Adicionar header para informar nome, tipo e valor.
+4. Selecione Publicar mensagem ou Revisar publicação. Acompanhe o resultado e o destino original abaixo do formulário.
+
+| Campo ou função | Como usar / para que serve | Exemplo fictício |
+| --- | --- | --- |
+| Exchange | Padrão usa o nome AMQP vazio. Nomeada usa o nome literal da exchange do vhost. | eventos.pedidos |
+| Routing key | Use a chave literal, inclusive vazia. Na exchange padrão, a chave identifica o nome exato da fila. | pedido.criado |
+| Formato e payload | Texto envia os bytes informados. JSON valida sintaxe e profundidade de até 16 níveis antes de enviar os mesmos bytes. Limite de 1 MiB UTF-8. | {"evento":"pedido.criado"} |
+| Content type | Indica o tipo do conteúdo ao consumidor. O formato do editor sugere text/plain ou application/json. | application/json |
+| Persistente | Solicita modo de entrega persistente. O efeito depende das filas e das políticas do RabbitMQ. | — |
+| Message ID e Correlation ID | Identificadores opcionais de mensagem e correlação. Não tornam o envio idempotente. | evento-123 |
+| Headers | Até 64 nomes únicos com valores texto, número ou booleano. Use ponto como separador decimal. As propriedades e headers juntos precisam caber em um frame AMQP completo de 4 KiB. | tentativa (número) = 1 |
+
+- Nome da exchange, routing key, content type e IDs têm até 255 bytes UTF-8 cada. O pedido completo serializado tem até 2 MiB.
+- Publicação confirmada significa que o broker confirmou a publicação. O consumidor pode processá-la posteriormente.
+- Cancelar espera encerra a espera local. Se o envio já tiver começado, a mensagem pode ter chegado ao broker.
+- O rascunho e os resultados ficam em memória. Ao sair com edição pendente, o aplicativo solicita confirmação.
+
+| Situação | O que fazer |
+| --- | --- |
+| Mensagem sem rota | Revise a exchange, a routing key e os bindings do vhost. O broker devolveu a mensagem. |
+| Publicação rejeitada | Verifique a permissão e o destino. Um nack do broker pode ocorrer após entrega parcial. Confira os efeitos antes de tentar novamente. |
+| Resultado incerto | A mensagem pode ter chegado. Reconheça o resultado e considere o risco de duplicação. Uma nova tentativa exige sua confirmação. |
+| Publicação indisponível ou canal ocupado | Confira a conexão AMQPS e o fluxo. Aguarde o encerramento do canal anterior antes de publicar novamente. |
+
 <a id="funcoes-de-broker"></a>
 
 ## Funções de broker ainda indisponíveis
@@ -392,5 +428,4 @@ Os itens a seguir descrevem o propósito planejado das funções, não instruç�
 | Visão geral e monitoramento | Apresentar informações e métricas do broker com estado e atualidade claros. Ainda não há métricas reais, gráficos ou histórico no aplicativo. | — |
 | Exclusão condicional de filas | A exclusão de filas permanece pendente de uma forma verificável de aplicar as condições no broker. | — |
 | Alterações em exchanges e bindings | Excluir exchanges e remover bindings depende de entregas próprias. A tela Exchanges permite criar e consultar bindings. | — |
-| Publicar mensagens | Preparar payloads e propriedades para publicação com resultado explícito. Publicação, consumo e inspeção de mensagens não estão disponíveis; inspeção/consumo ficam fora do MVP aprovado. | — |
 | Administração avançada e produtividade | Usuários, permissões, policies, operações em lote, favoritos e ferramentas avançadas dependem de planejamento e entregas posteriores. Não estão disponíveis nesta versão. | — |

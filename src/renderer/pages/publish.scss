@@ -1,0 +1,119 @@
+.publish-workspace,
+.publish-result {
+  max-width: 56rem;
+}
+
+.publish-form,
+.publish-fields {
+  display: grid;
+  gap: 0.75rem;
+  min-width: 0;
+}
+
+.publish-fields {
+  grid-template-columns: repeat(auto-fit, minmax(min(15rem, 100%), 1fr));
+  border: 1px solid var(--bn-border);
+  border-radius: 0.5rem;
+  padding: 0.75rem;
+  margin: 0;
+}
+
+.publish-fields label {
+  display: grid;
+  gap: 0.3rem;
+  min-width: 0;
+}
+
+.publish-fields .publish-checkbox {
+  display: flex;
+  align-items: center;
+  align-self: end;
+  min-height: 2.5rem;
+}
+
+.publish-wide {
+  grid-column: 1 / -1;
+}
+
+.publish-fields :is(input:not([type="checkbox"]), select, textarea) {
+  min-width: 0;
+  width: 100%;
+  background: var(--bn-surface);
+  color: var(--bn-text);
+  border: 1px solid var(--bn-border);
+  border-radius: 0.35rem;
+  padding: 0.55rem;
+  font: inherit;
+}
+
+.publish-fields textarea {
+  font-family: ui-monospace, monospace;
+  resize: vertical;
+}
+
+.publish-fields :is(input, select, textarea):focus-visible {
+  outline: 2px solid var(--bn-focus);
+  outline-offset: 2px;
+}
+
+.publish-header {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(9rem, 100%), 1fr));
+  gap: 0.5rem;
+  align-items: end;
+}
+
+.publish-target {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: 0.25rem 0.75rem;
+}
+
+.publish-target dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.publish-target dt {
+  font-weight: 600;
+}
+
+.publish-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-block: 0.5rem;
+}
+
+.publish-note,
+.publish-production {
+  margin: 0;
+}
+
+.publish-production {
+  font-weight: 700;
+}
+
+.publish-result {
+  margin-block: 1rem;
+}
+
+.publish-result time {
+  margin-inline-end: 0.5rem;
+}
+
+.publish-review {
+  max-width: min(28rem, calc(100% - 2rem));
+  max-height: calc(100% - 2rem);
+  overflow: auto;
+  color: var(--bn-text);
+  background: var(--bn-surface);
+  border: 1px solid var(--bn-border);
+  border-radius: 0.5rem;
+  padding: 1rem;
+}
+
+.publish-review::backdrop {
+  background: rgba(0, 0, 0, 0.55);
+}

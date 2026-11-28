@@ -406,13 +406,21 @@ async function run() {
         })),
       ).includes(sentinel),
     );
-    for (const name of ["Visão geral", "Publicar"])
-      assert.equal(
-        await page
-          .getByRole("button", { name, exact: true })
-          .getAttribute("aria-disabled"),
-        "true",
-      );
+    assert.equal(
+      await page
+        .getByRole("button", { name: "Visão geral", exact: true })
+        .getAttribute("aria-disabled"),
+      "true",
+    );
+    await page
+      .getByRole("button", { name: "Publicar", exact: true })
+      .press("Enter");
+    assert.equal(
+      await page
+        .getByRole("button", { name: "Publicar mensagem", exact: true })
+        .isDisabled(),
+      true,
+    );
     assert.equal(proxyRequests, 0);
     assert.deepEqual(errors, []);
     assert.deepEqual(chromiumRequests, []);

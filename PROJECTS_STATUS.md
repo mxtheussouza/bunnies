@@ -1,16 +1,15 @@
 # Bunnies — histórico vivo do projeto
 
-Atualizado em: 2026-11-21.
+Atualizado em: 2027-01-28.
 
 ## Estado atual
 
 - Branch: `main`.
-- Última entrega aprovada: **6E — gate e decisão sobre remoção de bindings**.
-- Aprovação mais recente: “Aprovo” aceitou a decisão sobre remoção e o commit local do gate da 6E em 2026-11-21.
-- Última entrega registrada: `test(bindings): verify binding removal behavior` em `main`, com pai `8ca3aa6`.
-- Task atual: **6E — gate aprovado, remoção de bindings permanece indisponível**.
+- Última entrega aprovada: **7A — publicação AMQPS com confirmações**.
+- Aprovação mais recente: “Aprovo” aceitou a conclusão e o commit local da 7A em 2027-01-28.
+- Última entrega registrada: `feat(messages): add confirmed AMQPS publishing` em `main`, com pai `967b47e`.
+- Task atual: **7A — publicação AMQPS concluída e aprovada**.
 - Próxima ação: aguardar solicitação para preparar o próximo contrato.
-  [Evidências da 6E](docs/07-testing/binding-delete-6e.md).
 
 ## Tarefas concluídas
 
@@ -38,6 +37,7 @@ Atualizado em: 2026-11-21.
 | 6C | Gate isolado e decisão de manter exclusão de exchanges indisponível | Aprovados e registrados em 2026-11-20 |
 | 6D | Criação e conferência de bindings para fila ou exchange | Aprovada e registrada em 2026-11-21 |
 | 6E | Gate isolado e decisão de manter remoção de bindings indisponível | Aprovados e registrados em 2026-11-21 |
+| 7A | Publicação AMQPS de Texto/JSON, confirmações, retorno e cancelamento da espera | Concluída, aprovada e registrada em 2027-01-28 |
 
 ## Entrega DOC.1 aprovada
 
@@ -102,6 +102,112 @@ Guia/Ajuda sincronizados e artefato final revisado; conclusão/commit aprovados.
 [Evidências finais](docs/07-testing/sessions-4a2c.md).
 
 ## Histórico de atividades
+
+### 2027-01-28 — T-7A-ACEITE-E-REGISTRO
+
+- “Aprovo” aceitou a conclusão e o commit local
+  `feat(messages): add confirmed AMQPS publishing`. Retomada em
+  `main`, com pai `967b47e` e index vazio.
+- Os 41 caminhos e o ASAR conferiram por hash com
+  `out/7a-final-review.json`. Conferidos os resultados anteriores
+  do gate, da matriz e dos 14 smokes. A Task cobre a sincronização
+  do aceite em seis documentos e o registro local da entrega.
+- `npm run docs:check` e `git diff --check` passaram. Conferidas 23
+  referências locais e os hashes dos 35 arquivos fora da sincronização
+  do aceite. Os testes funcionais foram executados na revisão da 7A.
+- Registro coeso autorizado com pai `967b47e` na branch `main`.
+  O identificador deste commit pode ser consultado no histórico Git.
+- A homologação nos demais alvos, em cluster e para release segue
+  pendente. A próxima etapa exige solicitação e contrato próprios.
+
+### 2027-01-28 — T-7A-RESULTADO-PARA-REVISAO
+
+- Gate final passou 28 grupos. Check com 327 testes em 42 arquivos
+  e seis Node, package e 14 smokes passaram em macOS arm64.
+- O smoke de publicação passou oito grupos. A matriz do pacote
+  passou nove grupos por versão, 18 total. Os cenários de produção
+  usaram um perfil de teste no broker isolado. Foco, confirmação,
+  descarte e capturas a 200% conferidos. Zero tráfego externo do
+  renderer e limpeza do harness verificada.
+- ASAR `1fbc115b541096085a41e6f55bdf6e40e58928b821bd0b9c26c47d8df2081e46`,
+  1.137.245 bytes, 15 entradas, ponte de 41 métodos e Guia/Ajuda de 22
+  tópicos. [Evidências](docs/07-testing/publishing-7a.md).
+- Conferidos 41 caminhos do recorte e 21 referências locais. O
+  registro de verificação da entrega está em `out/7a-final-review.json`.
+- Outras plataformas, cluster/HA, tecnologias assistivas e release
+  seguem pendentes. Apresentar para aceite da conclusão e do commit.
+
+### 2027-01-28 — T-7A-EXECUCAO
+
+- “Aprovo” aceitou executar 7A-D01–06 e 7A-01–07, começando pelo gate
+  predefinido nas duas versões. A integração depende desse resultado.
+- Retomada em `main`, HEAD `967b47e`, com os cinco documentos da
+  proposta. O daemon do Docker Desktop inicialmente não respondia.
+  Iniciada a aplicação Docker Desktop para provisionar o ambiente.
+- Docker 29.8.0 disponível com os digests oficiais em cache. Primeira
+  rodada passou 13 grupos por versão com limpeza. A rodada que adicionou
+  alarme de memória passou os mesmos 13 e falhou em observar o bloqueio
+  após o encerramento do canal anterior, nas duas versões. A fixture
+  foi ajustada para publicar enquanto o alarme estiver ativo e testar
+  a recusa de outro envio após a notificação. Integração aguarda o gate.
+- Quatro testes focados do adapter passaram, incluindo pressão de buffer
+  e falha genérica de canal. O primeiro check completo interrompeu no
+  lint do harness por referências a AbortController/Signal. Uso de
+  globalThis ajustado para repetir a verificação.
+- Gate completo passou 28 grupos, 14 por versão, incluindo bloqueio
+  conhecido e liberação após alarme real. Limpeza completa nas duas.
+  O check do adapter passou 324 testes e seis Node, antes da integração.
+
+### 2027-01-28 — T-7A-INTEGRACAO-E-PACOTE
+
+- Integração cobre autoridade no main, dois métodos IPC, publicador,
+  revisão contextual em produção, descarte/resultado e Guia/Ajuda.
+  Check inicial integrado passou 327 testes e seis Node. O package
+  macOS arm64 foi gerado.
+- No smoke inicial, a navegação do detalhe preencheu a exchange exata.
+  A checagem de formulário parou ao localizar o seletor de formato.
+  Rótulos acessíveis dos selects foram explicitados. Adicionado o
+  estado de fechamento não confirmado após 1 s, preservando o bloqueio
+  de novo canal até liberação. Repetir gate, check e package antes dos
+  smokes e da matriz final.
+- Gate repetido com 28 grupos aprovados após a implementação do estado
+  de fechamento pendente. Check com 327 e seis Node passou. O mesmo ASAR
+  está em verificação no pacote. Os primeiros ensaios encontraram
+  esperas de preenchimento/foco no harness novo e expectativas da
+  navegação anterior nos smokes HTTPS/AMQPS. Os harnesses foram
+  ajustados para conferir o envio desabilitado sem sessão. O
+  Guia/Ajuda foi verificado com 22 tópicos.
+- Um smoke de regressão identificou que campos ocultos do publicador
+  ainda estavam montados na navegação para Exchanges. O formulário
+  passou a ser renderizado apenas na página Publicar. O estado de
+  operações e feedback incerto permanece em memória. Package e check
+  passaram no recorte atualizado. Capturas claro/escuro a 200% foram
+  revisadas. A rodada final dos smokes e a matriz ainda estão em execução.
+- Os 13 smokes de regressão passaram no mesmo ASAR após repetir troca
+  de vhost, declaração de exchange e criação de binding. A publicação
+  empacotada foi observada na fila e a matriz exercitou HTTPS degradado,
+  retorno, rejeição, nack parcial e cancelamento incerto. Ajustadas
+  as etapas finais de descarte e seleção do perfil no harness. A
+  verificação completa do smoke novo e da matriz está sendo repetida.
+
+### 2027-01-28 — T-7A-PREPARACAO
+
+- “Continue de onde parou” iniciou a preparação do próximo contrato do roadmap.
+  Retomada em `main` com árvore limpa e HEAD `967b47e`. A conclusão aprovada
+  da 6E permanece registrada. O escopo desta Task é planejamento documental.
+- Consultados AGENTS, avaliação tecnológica, estado, progresso, requisitos,
+  arquitetura e fontes de AMQP. O contrato propõe gate antes da integração
+  e depende do aceite para execução.
+- Detalhadas seis decisões e sete critérios no
+  [contrato 7A](docs/05-roadmap/roadmap.md#contrato-7a--publicação-amqps-com-confirmações).
+  Destacam-se a associação ao vhost da sessão, um envio por ação,
+  o orçamento do frame de propriedades e o tratamento de retornos
+  e falhas após possível envio. Guia/Ajuda segue documentando o
+  comportamento atualmente disponível.
+- `npm run docs:check` e `git diff --check` passaram. Seis referências
+  locais e os IDs de decisões e critérios foram conferidos. A revisão
+  abrange cinco documentos; gate, build e testes funcionais aguardam
+  aprovação. Próxima ação: obter aceite para executar a 7A.
 
 ### 2026-11-21 — T-6E-CONCLUSAO
 

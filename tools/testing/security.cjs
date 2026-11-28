@@ -62,6 +62,8 @@ module.exports = async function verifySecurity(application, page) {
       "declareSessionExchange",
       "cancelExchangeDeclaration",
       "createSessionBinding",
+      "publishSessionMessage",
+      "cancelMessagePublish",
       "cancelBindingCreation",
       "purgeSessionQueue",
       "cancelQueuePurge",

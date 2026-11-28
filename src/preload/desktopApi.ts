@@ -1,6 +1,7 @@
 import {
   closedObject,
   isManagementSnapshot,
+  isManagementInput,
   isQueueSnapshot,
   isBindingCreationSnapshot,
   type BindingCreationSnapshot,
@@ -27,6 +28,15 @@ import type {
   ExchangePage,
 } from "../shared/exchanges";
 import type { ConnectionRequest, ConnectionsApi } from "../shared/connections";
+import {
+  isPublishInput,
+  isPublishSnapshot,
+  publishErrors,
+  type PublishError,
+  type PublishResult,
+  type PublishSnapshot,
+  type PublishingRequest,
+} from "../shared/publishing";
 import type { SessionRequest, SessionSnapshot } from "../shared/session";
 import { isSessionSnapshot } from "../shared/session";
 import {
@@ -57,7 +67,62 @@ export function createDesktopApi(
   ) => Promise<unknown> = async () => {
     throw new Error("Unavailable");
   },
+  invokePublishing: (
+    request: PublishingRequest,
+  ) => Promise<unknown> = async () => {
+    throw new Error("Unavailable");
+  },
 ): DesktopApi {
+  async function publishingCall(
+    request: PublishingRequest,
+  ): Promise<PublishResult<PublishSnapshot | undefined>> {
+    const publishing = request.command === "publishSessionMessage";
+    const fail = (code: PublishError) => ({
+      ok: false as const,
+      requestId: "transport",
+      error: { code, message: publishErrors[code] },
+    });
+    if (
+      !(publishing
+        ? isPublishInput(request.input)
+        : isManagementInput(request.input))
+    )
+      return fail("VALIDATION");
+    try {
+      const result = await invokePublishing(request);
+      if (
+        closedObject(result, ["ok", "requestId", "value"]) &&
+        result.ok === true &&
+        managementId(result.requestId) &&
+        (publishing
+          ? isPublishSnapshot(result.value, request.input)
+          : result.value === undefined)
+      )
+        return {
+          ok: true,
+          requestId: result.requestId,
+          value: result.value as PublishSnapshot | undefined,
+        };
+      if (
+        closedObject(result, ["ok", "requestId", "error"]) &&
+        result.ok === false &&
+        managementId(result.requestId) &&
+        closedObject(result.error, ["code", "message"]) &&
+        typeof result.error.code === "string" &&
+        Object.hasOwn(publishErrors, result.error.code)
+      ) {
+        const code = result.error.code as PublishError;
+        return {
+          ok: false,
+          requestId: result.requestId,
+          error: { code, message: publishErrors[code] },
+        };
+      }
+    } catch {
+      // A broken delivery of the response cannot prove the write was skipped.
+    }
+    return fail(publishing ? "UNCERTAIN" : "UNAVAILABLE");
+  }
   async function managementCall(
     request: ManagementRequest,
   ): Promise<ManagementResult<ManagementResponse>> {
@@ -254,6 +319,14 @@ export function createDesktopApi(
       profileCall({ command: "cancelProfileHttpsTest", operationId }),
   };
   return Object.freeze({
+    publishSessionMessage: input =>
+      publishingCall({ command: "publishSessionMessage", input }) as Promise<
+        PublishResult<PublishSnapshot>
+      >,
+    cancelMessagePublish: input =>
+      publishingCall({ command: "cancelMessagePublish", input }) as Promise<
+        PublishResult<undefined>
+      >,
     getBrokerInfo: input =>
       managementCall({ command: "getBrokerInfo", input }) as Promise<
         ManagementResult<ManagementSnapshot>

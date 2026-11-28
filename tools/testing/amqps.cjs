@@ -357,11 +357,21 @@ async function run() {
       ),
       false,
     );
-    for (const name of ["Visão geral", "Publicar"])
-      assert.equal(
-        await page.getByRole("button", { name, exact: true }).isDisabled(),
-        true,
-      );
+    assert.equal(
+      await page
+        .getByRole("button", { name: "Visão geral", exact: true })
+        .isDisabled(),
+      true,
+    );
+    await page
+      .getByRole("button", { name: "Publicar", exact: true })
+      .press("Enter");
+    assert.equal(
+      await page
+        .getByRole("button", { name: "Publicar mensagem", exact: true })
+        .isDisabled(),
+      true,
+    );
     assert.equal(page.url(), "bunnies://app/app_window/index.html");
     assert.deepEqual(errors, []);
     assert.deepEqual(requests, []);

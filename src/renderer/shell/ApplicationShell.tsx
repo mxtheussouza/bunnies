@@ -5,6 +5,7 @@ import IconButton from "../components/IconButton";
 import Connections from "../pages/Connections";
 import Queues from "../pages/Queues";
 import Exchanges from "../pages/Exchanges";
+import Publish, { type PublishNavigation } from "../pages/Publish";
 import Help from "../pages/Help";
 import About from "../pages/About";
 import "./shell.scss";
@@ -14,6 +15,7 @@ const pageTitles: Record<LocalPage, string> = {
   connections: "Conexões",
   queues: "Filas",
   exchanges: "Exchanges",
+  publish: "Publicar",
   help: "Ajuda",
   about: "Sobre o Bunnies",
 };
@@ -28,6 +30,8 @@ function Shell({ feedback }: { feedback?: React.ReactNode }) {
   const main = React.useRef<HTMLElement>(null);
   const heading = React.useRef<HTMLHeadingElement>(null);
   const previousPage = React.useRef(page);
+  const publication = React.useRef<PublishNavigation>(null);
+  const [draftExchange, setDraftExchange] = React.useState<string>();
 
   React.useEffect(() => {
     function shortcut(event: KeyboardEvent) {
@@ -47,10 +51,11 @@ function Shell({ feedback }: { feedback?: React.ReactNode }) {
       )
         return;
       event.preventDefault();
-      if (panel.current?.open) panel.current.close();
       setPanelOpen(false);
-      setPage("connections");
-      heading.current?.focus();
+      const selectConnections = () => setPage("connections");
+      if (previousPage.current === "publish")
+        publication.current?.leave(selectConnections);
+      else selectConnections();
     }
     window.addEventListener("keydown", shortcut);
     return () => window.removeEventListener("keydown", shortcut);
@@ -82,9 +87,15 @@ function Shell({ feedback }: { feedback?: React.ReactNode }) {
         : panelTrigger.current;
     setPanelOpen(true);
   }
-  function navigate(destination: LocalPage) {
+  function navigate(destination: LocalPage, exchange?: string) {
     if (panelOpen) closePanel();
-    setPage(destination);
+    if (page === destination) return;
+    const select = () => {
+      setDraftExchange(exchange);
+      setPage(destination);
+    };
+    if (page === "publish") publication.current?.leave(select);
+    else select();
   }
 
   return (
@@ -125,27 +136,36 @@ function Shell({ feedback }: { feedback?: React.ReactNode }) {
               <h1 tabIndex={-1} ref={heading}>
                 {pageTitles[page]}
               </h1>
-              {page !== "queues" && page !== "exchanges" && (
-                <p>
-                  {page === "connections"
-                    ? "Um contexto claro para cada ambiente."
-                    : page === "help"
-                      ? "Orientações para cada função, disponíveis offline."
-                      : "Uma experiência desktop para trabalhar com RabbitMQ."}
-                </p>
-              )}
+              {page !== "queues" &&
+                page !== "exchanges" &&
+                page !== "publish" && (
+                  <p>
+                    {page === "connections"
+                      ? "Um contexto claro para cada ambiente."
+                      : page === "help"
+                        ? "Orientações para cada função, disponíveis offline."
+                        : "Uma experiência desktop para trabalhar com RabbitMQ."}
+                  </p>
+                )}
             </div>
             {page === "connections" ? (
               <Connections />
             ) : page === "queues" ? (
               <Queues />
             ) : page === "exchanges" ? (
-              <Exchanges />
+              <Exchanges
+                onPublish={exchange => navigate("publish", exchange)}
+              />
             ) : page === "help" ? (
               <Help />
-            ) : (
+            ) : page === "about" ? (
               <About />
-            )}
+            ) : null}
+            <Publish
+              active={page === "publish"}
+              exchange={draftExchange}
+              navigation={publication}
+            />
           </main>
           <footer className="workspace-footer">
             <span className="offline-dot" aria-hidden="true" />

@@ -30,6 +30,9 @@ const queuesGate = process.argv.includes("--queues-gate");
 const bindingCreateMatrix = process.argv.includes("--binding-create-matrix");
 const bindingDeleteGate = process.argv.includes("--binding-delete-gate");
 const bindingCreateGate = process.argv.includes("--binding-create-gate");
+const publishingGate = process.argv.includes("--publishing-gate");
+const publishingMatrix = process.argv.includes("--publishing-matrix");
+const publishingSmoke = process.argv.includes("--publishing-smoke");
 const exchangeDeleteGate = process.argv.includes("--exchange-delete-gate");
 const exchangesGate = process.argv.includes("--exchanges-gate");
 const exchangeDeclarationMatrix = process.argv.includes(
@@ -64,6 +67,9 @@ assert.ok(
           "--binding-create-matrix",
           "--binding-delete-gate",
           "--binding-create-gate",
+          "--publishing-gate",
+          "--publishing-matrix",
+          "--publishing-smoke",
           "--exchange-delete-gate",
           "--exchanges-gate",
           "--exchanges-matrix",
@@ -76,43 +82,49 @@ assert.ok(
       ),
 );
 const managementFixture = managementGate || managementGateA || vhostGate;
-const reportPrefix = bindingDeleteGate
-  ? "binding-delete-gate-6e"
-  : bindingCreateMatrix
-    ? "rabbitmq-real-6d"
-    : bindingCreateGate
-      ? "binding-create-gate-6d"
-      : exchangeDeleteGate
-        ? "exchange-delete-gate-6c"
-        : exchangeDeclarationMatrix
-          ? "rabbitmq-real-6b"
-          : exchangeDeclarationGate
-            ? "exchange-declaration-gate-6b"
-            : exchangesGate
-              ? "exchanges-gate-6a"
-              : exchangesMatrix
-                ? "rabbitmq-real-6a"
-                : purgeMatrix
-                  ? "rabbitmq-real-5c1"
-                  : purgeGate
-                    ? "queues-purge-gate-5c1"
-                    : declarationGate
-                      ? "queues-declaration-gate-5b"
-                      : queuesGate
-                        ? "queues-gate-revised-5a"
-                        : vhostGate
-                          ? revisedVhostGate
-                            ? "vhost-gate-revised-4b2"
-                            : "vhost-gate-4b2"
-                          : managementGateA
-                            ? "management-gate-A-4b1"
-                            : managementGate
-                              ? "management-gate-4b1"
-                              : declarationMatrix
-                                ? "rabbitmq-real-5b"
-                                : queuesMatrix
-                                  ? "rabbitmq-real-5a"
-                                  : "rabbitmq-real-4b2";
+const reportPrefix = publishingGate
+  ? "publishing-gate-7a"
+  : publishingSmoke
+    ? "publishing-smoke-7a"
+    : publishingMatrix
+      ? "rabbitmq-real-7a"
+      : bindingDeleteGate
+        ? "binding-delete-gate-6e"
+        : bindingCreateMatrix
+          ? "rabbitmq-real-6d"
+          : bindingCreateGate
+            ? "binding-create-gate-6d"
+            : exchangeDeleteGate
+              ? "exchange-delete-gate-6c"
+              : exchangeDeclarationMatrix
+                ? "rabbitmq-real-6b"
+                : exchangeDeclarationGate
+                  ? "exchange-declaration-gate-6b"
+                  : exchangesGate
+                    ? "exchanges-gate-6a"
+                    : exchangesMatrix
+                      ? "rabbitmq-real-6a"
+                      : purgeMatrix
+                        ? "rabbitmq-real-5c1"
+                        : purgeGate
+                          ? "queues-purge-gate-5c1"
+                          : declarationGate
+                            ? "queues-declaration-gate-5b"
+                            : queuesGate
+                              ? "queues-gate-revised-5a"
+                              : vhostGate
+                                ? revisedVhostGate
+                                  ? "vhost-gate-revised-4b2"
+                                  : "vhost-gate-4b2"
+                                : managementGateA
+                                  ? "management-gate-A-4b1"
+                                  : managementGate
+                                    ? "management-gate-4b1"
+                                    : declarationMatrix
+                                      ? "rabbitmq-real-5b"
+                                      : queuesMatrix
+                                        ? "rabbitmq-real-5a"
+                                        : "rabbitmq-real-4b2";
 let managementAdapter;
 let amqpsAdapter;
 let switchAdapter;
@@ -158,6 +170,10 @@ async function runVersion({ version, digest }) {
   const bindingFixture = bindingCreateMatrix
     ? require("./binding-create-gate.cjs")
     : undefined;
+  const publishingFixture =
+    publishingGate || publishingMatrix || publishingSmoke
+      ? require("./publishing-gate.cjs")
+      : undefined;
   const managementPrefix =
     queueFixture || declarationFixture || purgeFixture || exchangeFixture
       ? "/bunnies-test"
@@ -169,7 +185,11 @@ async function runVersion({ version, digest }) {
     "área pedidos",
     ".",
     "negado",
-    ...(queueFixture || declarationFixture || purgeFixture || exchangeFixture
+    ...(queueFixture ||
+    declarationFixture ||
+    purgeFixture ||
+    exchangeFixture ||
+    publishingFixture
       ? ["detailed"]
       : []),
     ...(managementFixture
@@ -250,6 +270,18 @@ async function runVersion({ version, digest }) {
       "Management API did not register exactly one established connection",
     );
   }
+  async function setMemoryAlarm(active) {
+    const owner = JSON.parse(await docker("inspect", container))[0];
+    assert.equal(owner.Config.Labels["bunnies.test"], name);
+    await docker(
+      "exec",
+      container,
+      "rabbitmqctl",
+      "set_vm_memory_high_watermark",
+      "absolute",
+      active ? "1MiB" : "256MiB",
+    );
+  }
   try {
     await mkdir(config, { mode: 0o755 });
     await mkdir(userData, { mode: 0o700 });
@@ -264,7 +296,7 @@ async function runVersion({ version, digest }) {
       {
         name: username,
         password_hash: passwordHash(password),
-        tags: ["management"],
+        tags: publishingMatrix ? [] : ["management"],
       },
       {
         name: "bunnies-denied",
@@ -318,13 +350,15 @@ async function runVersion({ version, digest }) {
                   exchangeDeclarationMatrix
                 ? "^bunnies-new-"
                 : "^$",
-            write: bindingDeleteGate
-              ? "^bunnies-unbind-"
-              : bindingCreateGate || bindingCreateMatrix
-                ? "^bunnies-bind-destination"
-                : exchangeDeleteGate
-                  ? "^bunnies-delete-"
-                  : "^$",
+            write: publishingFixture
+              ? "^(amq[.]default|bunnies-publish-)"
+              : bindingDeleteGate
+                ? "^bunnies-unbind-"
+                : bindingCreateGate || bindingCreateMatrix
+                  ? "^bunnies-bind-destination"
+                  : exchangeDeleteGate
+                    ? "^bunnies-delete-"
+                    : "^$",
             read: bindingDeleteGate
               ? "^bunnies-unbind-"
               : bindingCreateGate || bindingCreateMatrix
@@ -369,6 +403,7 @@ async function runVersion({ version, digest }) {
               : [],
           )
           .concat(declarationFixture?.permissions(vhosts) ?? [])
+          .concat(publishingFixture?.permissions ?? [])
           .concat(purgeFixture?.permissions(vhosts, purgeGate) ?? []),
         ...(declarationFixture
           ? {
@@ -378,6 +413,7 @@ async function runVersion({ version, digest }) {
           : {}),
         ...(queueFixture ? { queues: queueFixture.queues } : {}),
         ...exchangeFixture?.definitions,
+        ...publishingFixture?.definitions,
         ...(bindingFixture
           ? {
               exchanges: [
@@ -500,6 +536,26 @@ async function runVersion({ version, digest }) {
     console.log(`RabbitMQ ${version}: TLS ready (${inspection.Architecture})`);
     checks.push("exact-broker-version-and-TLS-readiness");
     await noConnections();
+    if (publishingGate) {
+      report.failures = await publishingFixture.run({
+        adapter: amqpsAdapter,
+        validation: managementAdapter,
+        fixture,
+        amqpsPort,
+        username,
+        password,
+        observerPassword,
+        checks,
+        noConnections,
+        api,
+        setMemoryAlarm,
+      });
+      report.passed = report.failures.length === 0;
+      console.log(
+        `RabbitMQ ${version}: publishing gate ${checks.length} passed, ${report.failures.length} failed`,
+      );
+      return report;
+    }
     if (
       exchangesGate ||
       exchangeDeclarationGate ||
@@ -932,7 +988,7 @@ async function runVersion({ version, digest }) {
         {
           id: profileId,
           name: "RabbitMQ real isolado",
-          environment: "development",
+          environment: publishingSmoke ? "production" : "development",
           httpsUrl: `https://127.0.0.1:${httpsPort}${managementPrefix}`,
           amqpsUrl: `amqps://127.0.0.1:${amqpsPort}/%2F`,
           username,
@@ -1016,6 +1072,36 @@ async function runVersion({ version, digest }) {
       assert.ok(!before.includes(password));
     }
     await edit({}, password);
+    if (publishingFixture) {
+      try {
+        await require("./publishing.cjs").verify({
+          app,
+          page,
+          api,
+          checks,
+          smoke: publishingSmoke,
+          setMemoryAlarm,
+          noConnections,
+          fixture,
+          amqpsPort,
+          observerPassword,
+          assertProfile: async () => {
+            const saved = await readFile(profileFile, "utf8");
+            assert.ok(!saved.includes(password));
+            return saved;
+          },
+        });
+        assert.deepEqual(requests, []);
+        assert.deepEqual(errors, []);
+        report.passed = true;
+      } catch (error) {
+        report.passed = false;
+        report.failures = [
+          String(error.message).replaceAll(password, "[REDACTED]"),
+        ];
+      }
+      return report;
+    }
     await test("HTTPS", "Autenticação HTTPS verificada");
     checks.push("HTTPS-whoami-real-management-plugin");
     const success = "Autenticação AMQPS e vhost verificados";
@@ -1916,6 +2002,12 @@ async function runVersion({ version, digest }) {
 }
 async function run() {
   try {
+    if (publishingGate) {
+      managementAdapter =
+        await require("./management-gate.cjs").prepareGateAdapter(
+          "src/shared/publishing.ts",
+        );
+    }
     if (bindingCreateGate)
       managementAdapter =
         await require("./management-gate.cjs").prepareGateAdapter(
@@ -1945,7 +2037,7 @@ async function run() {
     )
       managementAdapter =
         await require("./management-gate.cjs").prepareManagementGate();
-    if (vhostGate)
+    if (vhostGate || publishingGate)
       amqpsAdapter = await require("./management-gate.cjs").prepareGateAdapter(
         "src/main/connections/amqpsConnection.ts",
       );
@@ -1968,7 +2060,8 @@ async function run() {
 }
 async function runMatrix() {
   const reports = [];
-  for (const version of versions) reports.push(await runVersion(version));
+  for (const version of publishingSmoke ? versions.slice(0, 1) : versions)
+    reports.push(await runVersion(version));
   await writeFile(
     `out/${reportPrefix}-results.json`,
     JSON.stringify(

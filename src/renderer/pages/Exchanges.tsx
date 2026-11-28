@@ -152,9 +152,11 @@ function BindingList({ data }: { data: ExchangeSnapshot<ExchangeBindings> }) {
 function ExchangeWorkspace({
   session,
   profile,
+  onPublish,
 }: {
   session: SessionRef;
   profile: NonNullable<SessionSnapshot["profile"]>;
+  onPublish?: (exchange: string) => void;
 }) {
   const vhost = profile.vhost;
   const declarationButton = React.useRef<HTMLButtonElement>(null);
@@ -473,6 +475,11 @@ function ExchangeWorkspace({
           {detail && (
             <>
               <ExchangeProperties data={detail} />
+              {onPublish && !detail.exchange.internal && (
+                <Button onClick={() => onPublish(detail.exchange.name)}>
+                  Publicar nesta exchange
+                </Button>
+              )}
               {canCreateBinding && (
                 <Button
                   aria-haspopup="dialog"
@@ -528,7 +535,11 @@ function ExchangeWorkspace({
   );
 }
 
-export default function Exchanges() {
+export default function Exchanges({
+  onPublish,
+}: {
+  onPublish?: (exchange: string) => void;
+}) {
   const { state } = useSession();
   const reason = managementUnavailableReason(state);
   const { sessionId, generation, profile } = state;
@@ -551,6 +562,7 @@ export default function Exchanges() {
       key={JSON.stringify([sessionId, generation, profile.vhost])}
       session={{ sessionId, generation }}
       profile={profile}
+      onPublish={onPublish}
     />
   );
 }

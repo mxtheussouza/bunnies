@@ -1,6 +1,6 @@
 # Roadmap e contratos de execução
 
-Atualizado em: 2026-11-21. Etapas 0–3B, 4A.1, DOC.1, 4A.2A/B/C e 4B.1/4B.2
+Atualizado em: 2027-01-28. Etapas 0–3B, 4A.1, DOC.1, 4A.2A/B/C e 4B.1/4B.2
 concluídas e aprovadas. Nove ADRs e D3A-01–08 aceitos. O gate 4B.2 inicial
 falhou nas duas versões e o gate revisto passou após o aceite do fechamento
 confirmado. “Aprovado” aceitou a conclusão e o commit da 4B.2.
@@ -28,7 +28,7 @@ A 5C.1 foi concluída e aprovada após o gate, os smokes e a matriz do pacote.
 | 4B.2 | Seleção de vhost e transição de contexto | Concluída e aprovada em 2026-11-18 |
 | 5 | Filas e proteção das operações destrutivas | 5A, 5B e 5C.1 concluídas, aprovadas e registradas. Exclusão condicional aguarda solução no broker |
 | 6 | Exchanges e bindings | 6A concluída e aprovada. 6B concluída e aprovada após validação em macOS arm64. Gate 6C aprovado. Exclusão de exchanges permanece indisponível. 6D concluída e aprovada após validação em macOS arm64. Gate 6E aprovado. Remoção de bindings permanece indisponível |
-| 7 | Publicação AMQP, confirmações e falhas de rede | Proposta |
+| 7 | Publicação AMQP, confirmações e falhas de rede | 7A concluída e aprovada após verificação em macOS arm64. Commit local autorizado |
 | 8 | Dashboard e monitoramento básico | Proposta |
 | 9 | Homologação integrada, segurança e compatibilidade do MVP | Proposta |
 | 10 | Instaladores, estratégia de assinatura e validação por SO | Proposta |
@@ -2804,3 +2804,167 @@ O gate passou 18 verificações por versão. A remoção sem ambiguidade
 preservou os demais vínculos nos cenários comuns. A corrida de auto-delete
 removeu duas exchanges, e a recriação equivalente recebeu o DELETE.
 O proprietário aceitou manter a remoção indisponível em 2026-11-21. [Evidências da 6E](../07-testing/binding-delete-6e.md).
+
+## Contrato 7A — Publicação AMQPS com confirmações
+
+**Execução autorizada por “Aprovo” em 2027-01-28.** Base `967b47e` na branch `main`, com a 6E concluída e
+aprovada. O objetivo é compor e publicar uma mensagem no vhost ativo,
+com retorno compreensível mesmo quando a rede falha. Este recorte
+propõe implementar M05, FR-015–018 e MVP-M01/M02.
+
+| Campo | Proposta |
+| --- | --- |
+| Escopo e tarefas | Validar o adapter nas versões de referência. Depois integrar formulário Texto/JSON, propriedades, headers tipados, envio explícito, cancelamento da espera e resultado |
+| Módulos | M05 usa o contexto e o transporte de M01. M04 pode preencher o destino ao abrir o publicador por um detalhe de exchange |
+| Dependências | ADRs 0002/0003/0005/0008, amqplib 2.2.0 com patch vigente, sessão 4A.2C, transição 4B.2 e navegação da 3A |
+| Riscos | Confundir retorno e confirm, usar confirmação tardia em outro vhost, duplicar envios, interpretar nack como ausência de entrega ou deixar canal pendente |
+| Resultado esperado | Publicação AMQPS de uma mensagem por ação, com resultado correlacionado e evidências do gate e do executável |
+| Impacto documental | Após a implementação, registrar M05, requisitos, sublimites e evidências. Sincronizar a fonte canônica do Guia/Ajuda e o Markdown referenciado no README |
+
+### Decisões propostas
+
+1. **7A-D01 — Autoridade de publicação.** Usar a conexão AMQPS já ativa
+   no main. Vincular o pedido ao dono, sessão, geração, revisão de perfil,
+   vhost e instância da conexão. Revalidar antes de abrir canal e
+   imediatamente antes de publicar. Impedir novos envios durante
+   transição, suspensão, background, fechamento ou bloqueio AMQP
+   conhecido. A indisponibilidade HTTPS, por si só, permite publicar com
+   AMQPS disponível. O broker decide existência da exchange e permissão
+   de escrita. O envio usa apenas AMQPS. Preservar a sessão e a
+   política de recuperação aprovadas.
+2. **7A-D02 — Formulário e validação.** O destino usa nome exato da
+   exchange e routing key literal, inclusive chave vazia. A exchange
+   padrão é uma escolha explícita com nome AMQP vazio. Os campos AMQP
+   `shortstr` têm até 255 bytes UTF-8, incluindo nome, routing key, content
+   type e IDs opcionais. Validar texto ou JSON e mostrar bytes UTF-8,
+   preservando os bytes informados, inclusive espaços. Payload de até
+   1 MiB, profundidade JSON até 16 e envelope IPC de até 2 MiB
+   serializado, limites aplicados conjuntamente conforme NFR-015/016.
+   Propriedades permitidas incluem content type, persistência, messageId e
+   correlationId. Até 64 headers com nomes únicos e valores string,
+   boolean ou número finito, com inteiro representável com segurança.
+   O frame completo de propriedades AMQP, incluindo tabela codificada
+   e overhead de framing, tem sublimite proposto de 4 KiB dentro do
+   teto de NFR-016. O frame de propriedades é indivisível e esse
+   orçamento cabe no piso do protocolo. Validar os limites no main
+   antes de abrir canal, com feedback local no editor. Tratar todo o
+   conteúdo como dado e manter rascunho e resultados apenas em memória.
+3. **7A-D03 — Envio e ciclo de vida.** Abrir um canal confirm por ação,
+   na conexão vigente, e publicar uma única vez com `mandatory: true`.
+   Usar as APIs públicas Callback e instalar handlers a tempo de tratar
+   erros de abertura, `return`, ack/nack, `drain` e fechamento. Manter uma
+   publicação em voo na sessão, sem fila de envios. O retorno booleano
+   de `publish` indica pressão no buffer. Se for falso, observar
+   `drain` dentro do prazo e vedar outro `publish`. Prazo total da
+   operação de até 30 s, com até 10 s de espera por confirm após
+   possível envio, dentro desse prazo. Encerrar o canal ao terminar,
+   com até 1 s para confirmar o fechamento, independente da entrega
+   do resultado. Se a abertura ou o fechamento permanecerem incertos,
+   impedir novo canal de publicação nessa conexão até comprovar a
+   liberação ou até que o ciclo de vida da sessão substitua ou encerre a
+   conexão. Fechar canal que abra tardiamente sem enviar e remover
+   listeners e timers à medida que os recursos forem encerrados.
+4. **7A-D04 — Resultado.** Distinguir `confirmed`, `unroutable`,
+   `rejected`, `unknown` e `notSent`. Um retorno correlacionado de
+   falta de rota prevalece sobre o ack. Ack sem retorno confirma a
+   publicação pelo broker. O processamento pelo consumidor tem
+   confirmação própria. Nack correlacionado ou recusa inequívoca de
+   `Basic.Publish` é rejeição. Nack pode coexistir com entrega parcial
+   a outras filas. Falha sem evidência conclusiva após possível envio
+   é incerta. Recusa local ou interrupção antes de chamar `publish`
+   informa que a mensagem não foi enviada. Cancelar a espera depois
+   do envio pode deixar resultado incerto. Nenhuma escrita é
+   repetida por reconexão, timeout ou cancelamento.
+5. **7A-D05 — IPC e interface.** Propor `publishSessionMessage` e
+   `cancelMessagePublish` em `bunnies:publish` (39 → 41 métodos
+   específicos). Usar a autoridade IPC existente com DTOs fechados e
+   cancelamento por dono, sessão, geração e operação. A resposta inclui
+   a correlação, instante e código sanitizado. A tela Publicar mostra
+   ambiente, conexão, vhost e destino, com revisão explícita do alvo em
+   produção. Avisar sobre possível duplicação antes de novo envio
+   após resultado incerto ou nack. Ao deixar o formulário, confirmar
+   descarte de edições e avisar sobre envio em curso. Reter o resultado
+   incerto até reconhecimento enquanto a interface viver, associado
+   ao contexto original. Invalidar trabalho pendente em mudança de
+   contexto, reload e encerramento, protegendo a sessão nova contra
+   resultado antigo.
+6. **7A-D06 — Gate e fronteira.** Primeiro testar o próprio adapter com
+   RabbitMQ 4.4.0 e 4.3.6 de nó único, imagens oficiais por digest já
+   fixadas. Usar apenas brokers e recursos provisionados pelo harness
+   com TLS e limpeza verificável. O observador pode inspecionar as filas
+   efêmeras de teste. A execução de produto fica restrita à publicação
+   explícita. Consumo, inspeção, criação de topologia, lote, binário,
+   templates, persistência de mensagens, novas dependências, alteração
+   de patch/ADR e release ficam fora desta etapa. Divergência que
+   exija mudar a semântica, o cliente ou os limites volta para decisão
+   antes da integração dependente.
+
+### Critérios de aceitação
+
+1. **7A-01.** Em ambas as versões, enviar texto e JSON por exchange nomeada
+   e pela padrão. Conferir bytes, tipos de header, propriedades, vhost e
+   destino com observador e recursos homônimos. Exercitar chave vazia,
+   Unicode, `/`, `detailed` e percentual literal.
+2. **7A-02.** Verificar ack roteado, `basic.return` seguido de ack,
+   rejeição por exchange ausente, escrita negada e nack real por
+   `reject-publish`, inclusive entrega parcial a outra fila. Um
+   fechamento genérico do canal fica distinto de uma recusa de publicação.
+3. **7A-03.** Exercitar limites de payload, profundidade, headers,
+   frame de propriedades e envelope IPC. Incluir valores imediatamente
+   acima dos limites, JSON inválido e UTF-8 multibyte. Entradas
+   inválidas resultam em zero envios. Correlacionar o retorno mesmo
+   com corpo no limite e ignorar respostas fora da operação.
+4. **7A-04.** Testar pressão de buffer/`drain`, bloqueio AMQP, corte de
+   rede após envio antes do confirm, timeout, abertura ou fechamento
+   tardios, cancelamento antes e depois de enviar e mudança de geração.
+   Medir tentativas, mensagens observadas e recursos. Exigir zero
+   reenvios automáticos, um único canal de publicação por vez e ausência
+   de resultado obsoleto no novo contexto.
+5. **7A-05.** Validar IPC contra origem/argumentos inválidos, operações
+   simultâneas e cancelamento cruzado. Verificar também AMQPS disponível
+   com HTTPS degradado, isolamento do renderer, TLS e ausência de
+   payloads, headers e segredos em storage, logs e resultados.
+6. **7A-06.** Verificar no executável escolha de destino, feedback por
+   campo, foco/teclado, temas, zoom 200%, revisão de produção,
+   descarte e aviso de duplicação. Exercitar os resultados da publicação
+   na matriz real. Rodar check, package, os 13 smokes existentes e
+   o smoke novo em sequência no mesmo ASAR e registrar limpeza,
+   resultados, SO/CPU e limitações de homologação.
+7. **7A-07.** Sincronizar Guia/Ajuda, M05, requisitos e histórico.
+   Apresentar o gate e os resultados finais para aceite da conclusão.
+
+Após o aceite da execução, as mudanças previstas ficam em
+`src/main/connections`, `src/main/sessions`, `src/main/publishing`,
+`src/main/ipc` e no bootstrap para o ciclo do serviço. O DTO fica em
+`src/shared/publishing.ts` e a ponte em `src/preload`. O publicador,
+o acesso a partir de Exchanges e a navegação usam `src/renderer/pages`
+e `src/renderer/shell`. Os testes ficam próximos às unidades e o
+harness em `tools/testing`. As evidências ficam em `docs/07-testing`.
+Os documentos de execução incluem M05, requisitos, Guia/Ajuda e
+registros de estado.
+
+A documentação oficial descreve o retorno mandatory antes do ack,
+a pressão de buffer e o nack de fila cheia com possível entrega
+parcial. O gate deve verificar essas propriedades no cliente fixado
+e nos dois brokers da matriz do projeto. A consulta à lista de releases
+identificou patches posteriores nas duas séries. Os digests aprovados
+continuam como referência deste gate.
+[RabbitMQ confirms](https://www.rabbitmq.com/docs/confirms),
+[RabbitMQ overflow](https://www.rabbitmq.com/docs/maxlength),
+[amqplib](https://amqp-node.github.io/amqplib/channel_api.html),
+[releases RabbitMQ](https://www.rabbitmq.com/release-information) e
+[especificação AMQP 0-9-1](https://www.rabbitmq.com/resources/specs/amqp-xml-doc0-9-1.pdf).
+
+### Resultado para revisão
+
+Check 327 mais seis Node, gate com 28 verificações, package macOS
+arm64, 14 smokes e 18 verificações na matriz real do executável
+passaram. Guia/Ajuda sincronizados com 22 tópicos. A conclusão e o
+commit local aguardam aceite. [Evidências](../07-testing/publishing-7a.md).
+
+### Conclusão aprovada — 7A
+
+“Aprovo” aceitou a conclusão e autorizou o commit local
+`feat(messages): add confirmed AMQPS publishing` em 2027-01-28.
+Os 41 arquivos e o ASAR corresponderam à revisão. Os limites de
+homologação permanecem nas [evidências](../07-testing/publishing-7a.md).

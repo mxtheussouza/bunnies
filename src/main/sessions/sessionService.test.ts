@@ -43,6 +43,7 @@ function setup() {
   const handles: Array<{
     vhost: string;
     flow: "unknown";
+    publishOnce: ReturnType<typeof vi.fn>;
     close: ReturnType<typeof vi.fn>;
     destroy: ReturnType<typeof vi.fn>;
   }> = [];
@@ -56,6 +57,7 @@ function setup() {
       const handle = {
         vhost: "/",
         flow: "unknown" as const,
+        publishOnce: vi.fn(),
         close: vi.fn(async () => true),
         destroy: vi.fn(),
       };
@@ -435,6 +437,7 @@ describe("session ownership and bounded recovery", () => {
     const late = {
       vhost: "/",
       flow: "unknown" as const,
+      publishOnce: vi.fn(),
       close: vi.fn(async () => true),
       destroy: vi.fn(),
     };

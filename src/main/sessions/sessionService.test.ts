@@ -166,6 +166,19 @@ describe("temporary vhost transitions", () => {
       amqps: { error: "AMQP_REMOTE_UNCONFIRMED", retries: 0 },
       https: { phase: "available" },
     });
+    const context = f.service.getState(1);
+    expect(
+      f.service.managementContext(1, {
+        sessionId: context.sessionId!,
+        generation: context.generation,
+      }),
+    ).toMatchObject({ vhost: "equipe/pedidos" });
+    expect(() =>
+      f.service.overviewContext(1, {
+        sessionId: context.sessionId!,
+        generation: context.generation,
+      }),
+    ).toThrow(new ProfileFailure("UNAVAILABLE"));
   });
 
   it("cancels an unresolved prior handshake and never starts a replacement", async () => {

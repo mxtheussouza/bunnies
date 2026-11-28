@@ -3,6 +3,7 @@ import {
   isManagementSnapshot,
   isManagementInput,
   isQueueSnapshot,
+  isQueueOverviewSnapshot,
   isBindingCreationSnapshot,
   type BindingCreationSnapshot,
   isExchangeDeclarationSnapshot,
@@ -15,6 +16,7 @@ import {
   type QueuePurgeSnapshot,
   type ManagementResponse,
   type QueueSnapshot,
+  type QueueOverviewSnapshot,
   managementErrors,
   managementId,
   type ManagementRequest,
@@ -150,6 +152,7 @@ export function createDesktopApi(
           return { ok: true, requestId: result.requestId, value };
         if (
           !isQueueSnapshot(value) &&
+          !isQueueOverviewSnapshot(value) &&
           !isManagementSnapshot(value) &&
           !isExchangeSnapshot(value) &&
           !isBindingCreationSnapshot(value) &&
@@ -213,6 +216,9 @@ export function createDesktopApi(
             break;
           case "getBrokerInfo":
             matches = value.kind === "broker";
+            break;
+          case "getSessionOverview":
+            matches = value.kind === "queueOverviewSnapshot";
             break;
           case "listSessionVhosts":
             matches = value.kind === "vhosts";
@@ -330,6 +336,10 @@ export function createDesktopApi(
     getBrokerInfo: input =>
       managementCall({ command: "getBrokerInfo", input }) as Promise<
         ManagementResult<ManagementSnapshot>
+      >,
+    getSessionOverview: input =>
+      managementCall({ command: "getSessionOverview", input }) as Promise<
+        ManagementResult<QueueOverviewSnapshot>
       >,
     listSessionVhosts: input =>
       managementCall({ command: "listSessionVhosts", input }) as Promise<

@@ -27,6 +27,7 @@ const managementGateA = process.argv.includes("--management-gate-a");
 const revisedVhostGate = process.argv.includes("--vhost-gate-revised");
 const vhostGate = process.argv.includes("--vhost-gate") || revisedVhostGate;
 const queuesGate = process.argv.includes("--queues-gate");
+const overviewGate = process.argv.includes("--overview-gate");
 const bindingCreateMatrix = process.argv.includes("--binding-create-matrix");
 const bindingDeleteGate = process.argv.includes("--binding-delete-gate");
 const bindingCreateGate = process.argv.includes("--binding-create-gate");
@@ -62,6 +63,7 @@ assert.ok(
           "--vhost-gate",
           "--vhost-gate-revised",
           "--queues-gate",
+          "--overview-gate",
           "--exchange-declaration-matrix",
           "--exchange-declaration-gate",
           "--binding-create-matrix",
@@ -122,9 +124,11 @@ const reportPrefix = publishingGate
                                     ? "management-gate-4b1"
                                     : declarationMatrix
                                       ? "rabbitmq-real-5b"
-                                      : queuesMatrix
-                                        ? "rabbitmq-real-5a"
-                                        : "rabbitmq-real-4b2";
+                                      : overviewGate
+                                        ? "overview-gate-8a"
+                                        : queuesMatrix
+                                          ? "rabbitmq-real-5a"
+                                          : "rabbitmq-real-4b2";
 let managementAdapter;
 let amqpsAdapter;
 let switchAdapter;
@@ -151,6 +155,9 @@ async function runVersion({ version, digest }) {
   const username = "bunnies-test";
   const queueFixture =
     queuesGate || queuesMatrix ? require("./queues-gate.cjs") : undefined;
+  const overviewFixture = overviewGate
+    ? require("./overview-gate.cjs")
+    : undefined;
   const declarationFixture = declarationGate
     ? require("./queue-declaration-gate.cjs")
     : undefined;
@@ -175,7 +182,11 @@ async function runVersion({ version, digest }) {
       ? require("./publishing-gate.cjs")
       : undefined;
   const managementPrefix =
-    queueFixture || declarationFixture || purgeFixture || exchangeFixture
+    queueFixture ||
+    overviewFixture ||
+    declarationFixture ||
+    purgeFixture ||
+    exchangeFixture
       ? "/bunnies-test"
       : "";
   const vhosts = [
@@ -186,12 +197,14 @@ async function runVersion({ version, digest }) {
     ".",
     "negado",
     ...(queueFixture ||
+    overviewFixture ||
     declarationFixture ||
     purgeFixture ||
     exchangeFixture ||
     publishingFixture
       ? ["detailed"]
       : []),
+    ...(overviewFixture?.vhosts ?? []),
     ...(managementFixture
       ? [
           "..",
@@ -296,7 +309,11 @@ async function runVersion({ version, digest }) {
       {
         name: username,
         password_hash: passwordHash(password),
-        tags: publishingMatrix ? [] : ["management"],
+        tags: publishingMatrix
+          ? []
+          : overviewGate
+            ? ["monitoring"]
+            : ["management"],
       },
       {
         name: "bunnies-denied",
@@ -315,7 +332,7 @@ async function runVersion({ version, digest }) {
             tags: ["management"],
           }))
         : []),
-      ...(managementFixture || queueFixture
+      ...(managementFixture || queueFixture || overviewFixture
         ? [
             {
               name: "bunnies-monitor",
@@ -359,18 +376,22 @@ async function runVersion({ version, digest }) {
                   : exchangeDeleteGate
                     ? "^bunnies-delete-"
                     : "^$",
-            read: bindingDeleteGate
-              ? "^bunnies-unbind-"
-              : bindingCreateGate || bindingCreateMatrix
-                ? "^bunnies-bind-source"
-                : exchangeDeleteGate
-                  ? "^bunnies-delete-"
-                  : purgeFixture
-                    ? "^bunnies-purge-"
-                    : "^$",
+            read:
+              overviewFixture &&
+              ["literal%2F", "equipe/pedidos"].includes(vhost)
+                ? ".*"
+                : bindingDeleteGate
+                  ? "^bunnies-unbind-"
+                  : bindingCreateGate || bindingCreateMatrix
+                    ? "^bunnies-bind-source"
+                    : exchangeDeleteGate
+                      ? "^bunnies-delete-"
+                      : purgeFixture
+                        ? "^bunnies-purge-"
+                        : "^$",
           }))
           .concat(
-            managementFixture || queueFixture
+            managementFixture || queueFixture || overviewFixture
               ? [
                   {
                     user: "bunnies-monitor",
@@ -390,15 +411,39 @@ async function runVersion({ version, digest }) {
               : [],
           )
           .concat(
-            queueFixture
+            overviewFixture
+              ? overviewFixture.vhosts.map(vhost => ({
+                  user: username,
+                  vhost,
+                  configure: "^$",
+                  write: "^$",
+                  read: ".*",
+                }))
+              : [],
+          )
+          .concat(
+            queueFixture || overviewFixture
               ? [
-                  {
-                    user: "bunnies-observer",
-                    vhost: "/",
-                    configure: "^$",
-                    write: "^$",
-                    read: ".*",
-                  },
+                  ...(queueFixture
+                    ? [
+                        {
+                          user: "bunnies-observer",
+                          vhost: "/",
+                          configure: "^$",
+                          write: "^$",
+                          read: ".*",
+                        },
+                      ]
+                    : []),
+                  ...(overviewFixture
+                    ? overviewFixture.vhosts.map(vhost => ({
+                        user: "bunnies-observer",
+                        vhost,
+                        configure: "^$",
+                        write: ".*",
+                        read: ".*",
+                      }))
+                    : []),
                 ]
               : [],
           )
@@ -411,7 +456,14 @@ async function runVersion({ version, digest }) {
               queues: declarationFixture.queues,
             }
           : {}),
-        ...(queueFixture ? { queues: queueFixture.queues } : {}),
+        ...(queueFixture || overviewFixture
+          ? {
+              queues: [
+                ...(queueFixture?.queues ?? []),
+                ...(overviewFixture?.queues ?? []),
+              ],
+            }
+          : {}),
         ...exchangeFixture?.definitions,
         ...publishingFixture?.definitions,
         ...(bindingFixture
@@ -457,6 +509,7 @@ async function runVersion({ version, digest }) {
         "definitions.import_backend = local_filesystem",
         "definitions.local.path = /fixture/definitions.json",
         "collect_statistics_interval = 100",
+        ...(overviewGate ? ["management.enable_queue_totals = true"] : []),
         "log.console.level = info",
         "",
       ].join("\n"),
@@ -535,6 +588,7 @@ async function runVersion({ version, digest }) {
     assert.equal(report.brokerVersion, version);
     console.log(`RabbitMQ ${version}: TLS ready (${inspection.Architecture})`);
     checks.push("exact-broker-version-and-TLS-readiness");
+    if (overviewGate) await sleep(5500);
     await noConnections();
     if (publishingGate) {
       report.failures = await publishingFixture.run({
@@ -653,6 +707,27 @@ async function runVersion({ version, digest }) {
       report.passed = report.failures.length === 0;
       console.log(
         `RabbitMQ ${version}: queues gate ${checks.length} passed, ${report.failures.length} failed`,
+      );
+      return report;
+    }
+    if (overviewGate) {
+      report.failures = await require("./overview-gate.cjs").runOverviewGate({
+        adapter: managementAdapter,
+        fixture,
+        httpsPort,
+        amqpsPort,
+        managementPrefix,
+        username,
+        password,
+        observerPassword,
+        checks,
+        observations: (report.overviewObservations = {}),
+        api,
+        noConnections,
+      });
+      report.passed = report.failures.length === 0;
+      console.log(
+        `RabbitMQ ${version}: overview gate ${checks.length} passed, ${report.failures.length} failed`,
       );
       return report;
     }
@@ -1247,6 +1322,30 @@ async function runVersion({ version, digest }) {
       });
       await focusSessionWindow();
       await page.getByRole("button", { name: "Conectar", exact: true }).click();
+      await awaitSession(s => s.state === "ready");
+      await page
+        .getByRole("button", { name: "Visão geral", exact: true })
+        .click();
+      await page
+        .getByRole("heading", { name: "Visão geral", exact: true })
+        .waitFor();
+      await page
+        .getByText("Fonte: HTTPS Management · leitura concluída")
+        .waitFor();
+      const visibleQueues = page
+        .locator("dt")
+        .filter({ hasText: "Filas visíveis no vhost" });
+      assert.equal(
+        await visibleQueues
+          .locator("xpath=following-sibling::dd")
+          .textContent(),
+        "0",
+      );
+      await page.getByText("Nenhuma fila visível neste vhost.").waitFor();
+      checks.push("live-overview-empty-vhost-https-source-and-zero-metrics");
+      await page.getByRole("button", { name: "Conexões", exact: true }).click();
+      await page.getByRole("button", { name: /RabbitMQ real isolado/ }).click();
+      await focusSessionWindow();
       await awaitSession(s => s.state === "ready");
       checks.push(
         ...(await require("./management.cjs").verifyManagement(page, version, [
@@ -2002,6 +2101,11 @@ async function runVersion({ version, digest }) {
 }
 async function run() {
   try {
+    if (overviewGate)
+      managementAdapter =
+        await require("./management-gate.cjs").prepareGateAdapter(
+          "src/main/management/overviewGateAdapter.ts",
+        );
     if (publishingGate) {
       managementAdapter =
         await require("./management-gate.cjs").prepareGateAdapter(

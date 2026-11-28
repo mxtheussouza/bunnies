@@ -1,15 +1,15 @@
 # Bunnies — histórico vivo do projeto
 
-Atualizado em: 2027-01-28.
+Atualizado em: 2026-11-28.
 
 ## Estado atual
 
 - Branch: `main`.
-- Última entrega aprovada: **7A — publicação AMQPS com confirmações**.
-- Aprovação mais recente: “Aprovo” aceitou a conclusão e o commit local da 7A em 2027-01-28.
-- Última entrega registrada: `feat(messages): add confirmed AMQPS publishing` em `main`, com pai `967b47e`.
-- Task atual: **7A — publicação AMQPS concluída e aprovada**.
-- Próxima ação: aguardar solicitação para preparar o próximo contrato.
+- Última entrega aprovada: **8A — Visão geral do vhost e atualização limitada**.
+- Aprovação mais recente: “Aprovo” aceitou a conclusão da 8A e autorizou o commit local `feat(dashboard): add vhost overview` em 2026-11-28.
+- Última entrega registrada: `feat(dashboard): add vhost overview` em `main`; hash verificável por `git log -1`.
+- Task atual: **8A — concluída e aprovada; commit local autorizado**.
+- Próxima ação: aguardar instrução do proprietário; sem push ou próxima etapa autorizados.
 
 ## Tarefas concluídas
 
@@ -38,6 +38,7 @@ Atualizado em: 2027-01-28.
 | 6D | Criação e conferência de bindings para fila ou exchange | Aprovada e registrada em 2026-11-21 |
 | 6E | Gate isolado e decisão de manter remoção de bindings indisponível | Aprovados e registrados em 2026-11-21 |
 | 7A | Publicação AMQPS de Texto/JSON, confirmações, retorno e cancelamento da espera | Concluída, aprovada e registrada em 2027-01-28 |
+| 8A | Visão geral do vhost e atualização limitada | Concluída, aprovada e registrada em 2026-11-28 |
 
 ## Entrega DOC.1 aprovada
 
@@ -101,7 +102,76 @@ Resultado vigente 4A.2C: **237 testes/31 arquivos + seis Node**, gate corrigido 
 Guia/Ajuda sincronizados e artefato final revisado; conclusão/commit aprovados.
 [Evidências finais](docs/07-testing/sessions-4a2c.md).
 
+8A: gate pré-UI aprovado em 7 verificações por RabbitMQ 4.4.0/4.3.6; check
+final **339 testes/44 arquivos + seis testes Node**, package macOS arm64, 14
+smokes sequenciais e **66 verificações reais** (33 por versão) passaram no ASAR
+final. Guia/Ajuda e documentação especializada sincronizados; cleanup dos brokers
+isolados confirmado. [Evidências 8A e limites](docs/07-testing/overview-8a.md).
+Conclusão e commit local aprovados; sem push ou autorização da próxima etapa.
+
 ## Histórico de atividades
+
+### 2026-11-28 — T-8A-RETOMADA-E-GATE-FINAL
+
+- Retomada após “Continue de onde parou” e os aceites “Aprovo”. Reconsultados
+  AGENTS, PROJECTS, avaliação tecnológica, roadmap, estado atual e progresso.
+  Branch `main`, HEAD `2171a80`; alterações locais da 8A preservadas.
+- Escopo autorizado permanece a implementação da 8A. Gate pré-UI já aprovado
+  em duas versões, mas recebeu depois um cenário adicional de filas homônimas;
+  repetir o gate antes de considerar esse resultado final. Sem conclusão/commit,
+  push ou Etapa 5.
+
+### 2027-01-28 — T-8A-PREPARACAO
+
+- “Continue” iniciou a preparação do próximo contrato após a conclusão
+  aprovada da 7A. Retomada em `main` com HEAD `2171a80`, árvore limpa e
+  um commit local à frente de `origin/main`. O escopo da Task é documental.
+- Consultados AGENTS, avaliação tecnológica, estado, roadmap, progresso,
+  requisitos, mockup de Visão geral, adapter 5A e fontes do RabbitMQ.
+  A execução da nova etapa depende do aceite do contrato.
+- A proposta registra seis decisões e seis critérios. Usa a primeira
+  página de 100 filas, somas condicionadas à cobertura, até cinco
+  filas prioritárias e intervalo mínimo de 5 s após cada leitura.
+  O gate proposto usa RabbitMQ 4.4.0 e 4.3.6 isolados.
+- Passaram `npm run docs:check` e `git diff --check`. Conferidos
+  cinco documentos, cinco referências locais e os IDs do contrato.
+  Guia/Ajuda seguem sincronizados com a 7A. A execução funcional e o
+  gate aguardam aceite do proprietário.
+
+### 2027-01-28 — T-8A-AUTORIZACAO-E-PREPARACAO-DO-GATE
+
+- “Aprovo” aceitou executar o contrato 8A, incluindo gate real pré-UI nas
+  versões fixadas, integração condicionada ao resultado, verificações locais/
+  isoladas e atualização documental/Guia/Ajuda conforme comportamento entregue.
+  Conclusão e commit continuam sujeitos a aceite próprio.
+- Retomada em `main`, HEAD `2171a80`, com os cinco documentos da proposta ainda
+  modificados. Docker 29.8.0 ativo; foram observados recursos de outro projeto
+  em execução, sem interferência. Nenhum teste funcional 8A executado ainda.
+- Atualizados os resumos de estado e anotado o aceite no contrato. Próxima ação:
+  estender o harness isolado para os casos da visão geral e rodar o gate em
+  sequência. Recursos fora das labels do harness não serão tocados.
+
+### 2027-01-28 — T-8A-GATE-APROVADO
+
+- Gate real passou **7 verificações em cada versão** RabbitMQ 4.4.0 e 4.3.6,
+  arm64, em brokers de nó único com imagens oficiais fixadas por digest.
+  Incluiu vhosts com 0, 1, 100 e 101 filas, nomes homônimos e `%` literal,
+  projeção limitada, métricas/coleta, ausência de consumidores quando stats
+  estão desativadas, backlog maior fora da página e ranking limitado à primeira.
+- Parser e agregador de produção foram compilados/carregados pelo harness.
+  A coleta real exigiu aguardar o ciclo de estatísticas do broker; o harness
+  espera 5,5 s antes dos primeiros snapshots e após a publicação da fixture.
+  O gate mede a lista reduzida sem configurar o broker-alvo.
+- Primeira rodada falhou por não aguardar o ciclo de métricas e por o harness
+  reusar o adapter 5A sem a função agregadora; ambos os pontos foram corrigidos
+  e o gate completo repetido com sucesso. Os resultados completos estão em
+  `out/overview-gate-8a-results.json` e resultados por versão.
+- Cleanup confirmado em ambas as versões, sem containers/redes do harness
+  restantes. O servidor usa configuração efêmera com `management.enable_queue_totals`;
+  nenhum recurso ou configuração de broker externo foi alterado.
+- Gate aprovado conforme 8A-01–04 para a fonte/agregação. IPC, lifecycle,
+  interface, guia, acessibilidade e matriz do executável ainda não concluídos.
+  Próxima ação: integração da funcionalidade e validações locais.
 
 ### 2027-01-28 — T-7A-ACEITE-E-REGISTRO
 
@@ -2374,3 +2444,57 @@ documentais de aceite nesses mesmos caminhos; conferir commit/parent após grava
   verificável por git log -1. Conferir commit/parent/árvore após gravação.
 - Próxima ação: aguardar instrução para preparar etapa seguinte, sem push,
   preparação/execução automática da 4B.2 ou nova implementação.
+
+### 2026-11-28 — T-8A-PRONTA-PARA-REVISAO
+
+- A retomada conferiu `main`, HEAD `2171a80` e preservou as alterações locais da
+  8A. O gate repetido após incluir filas homônimas passou sete verificações em
+  cada RabbitMQ 4.4.0/4.3.6, com cleanup confirmado.
+- A integração implementa leitura única da página 1/100, resumo com cobertura,
+  cadência mínima de 5 s, IPC nomeado, estado/cancelamento da tela e limpeza de
+  snapshots em perda de autorização ou sessão. Guia/Ajuda e módulos foram
+  atualizados. A revisão encontrou e corrigiu retenção de dados após resposta
+  incompatível, com testes de regressão.
+- `npm run check` passou com 339 testes/44 arquivos, seis testes Node, typecheck,
+  lint, formato e docs:check. `npm run package` passou para macOS arm64.
+- Os 14 smokes sequenciais passaram no mesmo ASAR; o smoke base também conferiu
+  Visão geral sem sessão, foco, temas e 200% sem overflow horizontal. A matriz
+  passou **33 checks em cada versão**, incluindo leitura real da Visão geral,
+  preservação de sessão, TLS, troca de vhost e cleanup.
+- ASAR `9f0342eca41b95b9255bf4da42982645a787542788c71a2cc93cc878a68bc238`,
+  1.156.960 bytes. Docker não tem containers/redes com label `bunnies.test` após
+  cleanup. Validação limitada a macOS arm64 e brokers de nó único; manual OS,
+  leitores de tela, outros alvos/CPUs, cluster/HA e release seguem pendentes.
+- `git diff --check` passou. Nenhuma dependência, lock, asset ou arquivo alheio
+  foi alterado. Próxima ação: apresentar para aceite da conclusão, sem commit,
+  push ou etapa seguinte até autorização própria.
+
+### 2026-11-28 — T-8A-REVALIDACAO-FINAL
+
+- Revalidação após a primeira tentativa revelar perda transitória de foco nativo:
+  restaurado o harness original, `sessions.cjs` passou 10 grupos e cleanup;
+  `management.cjs` passou oito grupos. Não foi relaxada nenhuma asserção de foco.
+- Smoke do pacote passou novamente com Ajuda offline, segurança, Visão geral sem
+  sessão, foco, temas e zoom 200%. Também passaram em sequência filas, declaração
+  de filas, purge, exchanges, declaração de exchanges, bindings e publicação.
+  Os smokes de perfis, HTTPS e AMQPS haviam passado no mesmo pacote; total de
+  14 smokes de regressão aceitos para o recorte 8A.
+- Matriz do executável repetida: 33 checks em RabbitMQ 4.4.0 e 33 em 4.3.6;
+  cleanup confirmado em ambos. `npm run check`: 339 testes/44 arquivos, seis
+  testes Node, typecheck, lint, formato e docs:check passaram. `git diff --check`
+  passou; nenhum container ou rede com label `bunnies.test` restou.
+- SHA-256 lido diretamente do ASAR usado na rodada: `9f0342eca41b95b9255bf4da42982645a787542788c71a2cc93cc878a68bc238`,
+  1.156.960 bytes. Corrigido o valor previamente registrado nas evidências.
+- Escopo e limites 8A inalterados. Próxima ação: apresentar a conclusão ao
+  proprietário; sem commit, push ou etapa 5 até aceite explícito.
+
+### 2026-11-28 — T-8A-ACEITE-E-COMMIT
+
+- O proprietário respondeu “Aprovo” à apresentação final, aceitando a conclusão
+  da 8A e autorizando o commit local `feat(dashboard): add vhost overview`.
+- O recorte aprovado contém 44 caminhos da 8A, incluindo implementação, testes,
+  guia/Ajuda, evidências e estado do projeto. Verificações aceitas: check 339/44
+  arquivos + seis Node; gate 7 por broker; 14 smokes; matriz 66 (33 por versão);
+  ASAR macOS arm64 `9f0342eca41b95b9255bf4da42982645a787542788c71a2cc93cc878a68bc238`.
+- Esta entrada acompanha o commit. Próxima ação: aguardar instrução, sem push,
+  merge ou etapa posterior autorizados.

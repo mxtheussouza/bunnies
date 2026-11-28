@@ -5,6 +5,7 @@ import IconButton from "../components/IconButton";
 import Connections from "../pages/Connections";
 import Queues from "../pages/Queues";
 import Exchanges from "../pages/Exchanges";
+import Overview from "../pages/Overview";
 import Publish, { type PublishNavigation } from "../pages/Publish";
 import Help from "../pages/Help";
 import About from "../pages/About";
@@ -12,6 +13,7 @@ import "./shell.scss";
 import SessionProvider, { useSession, sessionLabels } from "./SessionProvider";
 
 const pageTitles: Record<LocalPage, string> = {
+  overview: "Visão geral",
   connections: "Conexões",
   queues: "Filas",
   exchanges: "Exchanges",
@@ -136,7 +138,8 @@ function Shell({ feedback }: { feedback?: React.ReactNode }) {
               <h1 tabIndex={-1} ref={heading}>
                 {pageTitles[page]}
               </h1>
-              {page !== "queues" &&
+              {page !== "overview" &&
+                page !== "queues" &&
                 page !== "exchanges" &&
                 page !== "publish" && (
                   <p>
@@ -148,7 +151,9 @@ function Shell({ feedback }: { feedback?: React.ReactNode }) {
                   </p>
                 )}
             </div>
-            {page === "connections" ? (
+            {page === "overview" ? (
+              <Overview onNavigate={navigate} />
+            ) : page === "connections" ? (
               <Connections />
             ) : page === "queues" ? (
               <Queues />

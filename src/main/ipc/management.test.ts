@@ -27,7 +27,7 @@ function fixture() {
   const window = {
     webContents: contents,
     isDestroyed: () => false,
-    isFocused: () => true,
+    isFocused: vi.fn(() => true),
     isVisible: () => true,
     isMinimized: () => false,
     on: vi.fn(),
@@ -35,6 +35,19 @@ function fixture() {
   };
   const service = {
     execute: vi.fn(async () => undefined),
+    getSessionOverview: vi.fn(async (_owner, input) => ({
+      ...input,
+      kind: "queueOverviewSnapshot",
+      source: "https-management",
+      checkedAt: "2027-01-28T12:00:00.000Z",
+      vhost: "/",
+      totalQueues: 0,
+      coverage: { returnedRows: 0, totalRows: 0, complete: true },
+      ready: { value: null, availableRows: 0 },
+      unacknowledged: { value: null, availableRows: 0 },
+      consumers: { value: null, availableRows: 0 },
+      priorityQueues: [],
+    })),
     cancel: vi.fn(() => undefined),
     purgeQueue: vi.fn<ManagementService["purgeQueue"]>(),
     declareExchange: vi.fn<ManagementService["declareExchange"]>(),
@@ -58,9 +71,28 @@ function fixture() {
       ok: boolean;
       error?: { code: string };
     }>;
-  return { frame, service, call, event, input, dispose };
+  return { frame, window, service, call, event, input, dispose };
 }
 describe("management IPC exact frame authority", () => {
+  it("routes overview only from the focused trusted window", async () => {
+    const f = fixture();
+    const result = await f.call({
+      command: "getSessionOverview",
+      input: f.input,
+    });
+    expect(result.ok).toBe(true);
+    expect(f.service.getSessionOverview).toHaveBeenCalledWith(42, f.input);
+    expect(f.service.execute).not.toHaveBeenCalled();
+    expect(f.window.on).toHaveBeenCalledWith("blur", expect.any(Function));
+    f.window.isFocused.mockReturnValue(false);
+    expect(
+      (await f.call({ command: "getSessionOverview", input: f.input })).error
+        ?.code,
+    ).toBe("UNAVAILABLE");
+    expect(f.service.getSessionOverview).toHaveBeenCalledTimes(1);
+    f.dispose();
+  });
+
   it("denies foreign frames and unknown fields before effects", async () => {
     const f = fixture();
     for (const e of [

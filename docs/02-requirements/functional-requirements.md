@@ -2,8 +2,9 @@
 
 Data: 2026-10-28. Status: **Approved para o planejamento do produto**.
 Requisitos e recorte de MVP aprovados explicitamente na conclusão da Etapa 1B.
-Nenhum requisito está implementado ou homologado por esta entrega. O proprietário
-informou que não há ambientes definidos; os alvos de referência foram aceitos para testes.
+Os requisitos são implementados por incrementos com autorização e verificação próprias;
+as seções abaixo registram a cobertura atual. O proprietário informou que não há
+ambientes definidos; os alvos de referência foram aceitos para testes.
 
 ## Convenções e rastreabilidade
 
@@ -25,7 +26,7 @@ aplicativo, sem serviço hospedado próprio.
 | FR-003 | M01 | Testar HTTP e AMQP separadamente, sem criar topologia ou publicar mensagens; apresentar autenticação, rede e TLS por endpoint | MVP-C02 |
 | FR-004 | M01 | Manter no máximo uma sessão ativa, com perfil/vhost/generation; trocar sessão invalida respostas antigas e libera recursos | MVP-C03 |
 | FR-005 | M01 | Reconectar transportes apenas conforme política limitada; autenticação negada e certificado inválido exigem intervenção, sem replay de escritas | MVP-C03 |
-| FR-006 | M02 | Exibir resumo com escopo declarado: broker ou vhost; incluir origem, instante e indisponibilidade das métricas, sem misturar totais globais e locais | MVP-D01 |
+| FR-006 | M02 | Exibir resumo com escopo declarado: broker ou vhost; incluir origem, instante e indisponibilidade das métricas, sem misturar totais globais e locais. A implementação 8A cobre o resumo limitado do vhost da sessão | MVP-D01 |
 | FR-007 | M03 | Listar filas por vhost com paginação, pesquisa e filtros básicos; codificar nomes como segmentos, inclusive vhost `/` | MVP-Q01 |
 | FR-008 | M03 | Consultar propriedades, argumentos, consumidores e métricas de uma fila; apresentar ausência, permissão negada e dados desatualizados | MVP-Q01 |
 | FR-009 | M03 | Criar fila classic ou quorum suportada; recorte inicial durável, não exclusiva e sem auto-delete; validar argumentos e explicar declaração incompatível | MVP-Q02 |
@@ -40,8 +41,8 @@ aplicativo, sem serviço hospedado próprio.
 | FR-018 | M05 | Timeout/desconexão após possível envio gera resultado incerto e impede reenvio automático; nova tentativa deve ser ação explícita com aviso de duplicação | MVP-M02 |
 | FR-019 | M06 | Listar e selecionar vhosts acessíveis; limpar seleção inválida e vincular todas as operações ao contexto ativo | MVP-A01 |
 | FR-020 | M06 | Detectar versão/capacidades e apresentar operação não suportada ou negada sem promover privilégio do usuário ou alterar permissões | MVP-A01 |
-| FR-021 | M07 | Consultar apenas métricas necessárias e disponíveis; atualizar snapshots em memória com tempo e escopo; não prometer histórico persistente | MVP-O01, MVP-D01 |
-| FR-022 | M07 | Polling cancelável, limitado e sem sobreposição da mesma consulta; pausar no background, admitir atualização manual e indicar reconexão/dado antigo | MVP-O01 |
+| FR-021 | M07 | Consultar apenas métricas necessárias e disponíveis; atualizar snapshots em memória com tempo e escopo; não prometer histórico persistente. A 8A cobre filas visíveis da primeira página do vhost ativo | MVP-O01, MVP-D01 |
+| FR-022 | M07 | Polling cancelável, limitado e sem sobreposição da mesma consulta; pausar no background, admitir atualização manual e indicar reconexão/dado antigo. A 8A implementa cadência mínima de cinco segundos para a consulta da visão geral | MVP-O01 |
 | FR-023 | M08 | Permitir navegação e fluxos principais por teclado, foco visível e atalhos apropriados ao SO, preservando digitação nos formulários | MVP-P01 |
 | FR-024 | Transversal | Tema claro, escuro e preferência de seguir o sistema; salvar apenas preferências não sensíveis e preservar identidade original | MVP-P01 |
 | FR-025 | Transversal | Manter ambiente, conexão e vhost visíveis; confirmações incluem esses campos, recurso e efeito; produção usa texto/símbolo além de cor | MVP-Q03, MVP-E01 |

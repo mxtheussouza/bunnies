@@ -1,0 +1,106 @@
+.overview {
+  display: grid;
+  gap: var(--bn-space-4, 16px);
+  min-width: 0;
+}
+
+.overview-context {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 20px;
+  padding: var(--bn-space-3, 12px);
+  border: 1px solid var(--bn-border);
+  border-radius: var(--bn-radius-sm, 6px);
+  background: var(--bn-surface);
+}
+
+.overview-context p {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.overview-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--bn-space-2, 8px);
+}
+
+.overview-controls label {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--bn-space-2, 8px);
+  margin-inline-end: auto;
+}
+
+.overview-source,
+.overview-coverage {
+  color: var(--bn-muted);
+  overflow-wrap: anywhere;
+}
+
+.overview-metrics {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr));
+  gap: var(--bn-space-3, 12px);
+  margin: 0;
+}
+
+.overview-metrics > div {
+  min-width: 0;
+  padding: var(--bn-space-4, 16px);
+  border: 1px solid var(--bn-border);
+  border-radius: var(--bn-radius-sm, 6px);
+  background: var(--bn-surface);
+}
+
+.overview-metrics dt {
+  color: var(--bn-muted);
+}
+
+.overview-metrics dd {
+  margin: var(--bn-space-2, 8px) 0 0;
+  font-size: 1.4rem;
+  font-weight: 650;
+  overflow-wrap: anywhere;
+}
+
+.overview-metrics dd small {
+  display: block;
+  margin-block-start: var(--bn-space-2, 8px);
+  font-size: 0.78rem;
+  font-weight: 400;
+  color: var(--bn-muted);
+}
+
+.overview-priority-list {
+  list-style: none;
+  padding: 0;
+  border: 1px solid var(--bn-border);
+  border-radius: var(--bn-radius-sm, 6px);
+  background: var(--bn-surface);
+}
+
+.overview-priority-list li {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px 16px;
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--bn-separator);
+}
+
+.overview-priority-list li:last-child {
+  border-bottom: 0;
+}
+
+.overview-priority-list bdi {
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 640px) {
+  .overview-controls label {
+    flex-basis: 100%;
+    margin-inline-end: 0;
+  }
+}

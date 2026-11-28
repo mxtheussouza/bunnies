@@ -28,6 +28,7 @@ import {
   queueSegmentUnsupported,
   type QueueDetail,
   type QueuePage,
+  type QueueOverviewData,
 } from "./queues";
 export const MANAGEMENT_CHANNEL = "bunnies:management";
 export const MANAGEMENT_TIMEOUT_MS = 10_000;
@@ -122,10 +123,12 @@ export type ManagementSnapshot = ManagementSnapshotHeader &
 export type QueueSnapshot<
   T extends QueuePage | QueueDetail = QueuePage | QueueDetail,
 > = ManagementSnapshotHeader & T;
+export type QueueOverviewSnapshot = ManagementSnapshotHeader &
+  QueueOverviewData;
 export type ExchangeSnapshot<T extends ExchangeData = ExchangeData> =
   ManagementSnapshotHeader & T;
 export type ManagementReadSnapshot =
-  ManagementSnapshot | QueueSnapshot | ExchangeSnapshot;
+  ManagementSnapshot | QueueSnapshot | QueueOverviewSnapshot | ExchangeSnapshot;
 export type QueueListInput = ManagementInput & {
   page: number;
   search?: string;
@@ -178,6 +181,7 @@ export type BindingCreationSnapshot = ManagementSnapshotHeader & {
   );
 export type ManagementResponse =
   | ManagementReadSnapshot
+  | QueueOverviewSnapshot
   | QueueDeclarationSnapshot
   | BindingCreationSnapshot
   | ExchangeDeclarationSnapshot
@@ -188,6 +192,7 @@ export type ManagementRequest =
   | {
       command:
         | "getBrokerInfo"
+        | "getSessionOverview"
         | "listSessionVhosts"
         | "cancelManagementRead"
         | "cancelExchangeDeclaration"
@@ -214,6 +219,9 @@ export interface ManagementApi {
   listSessionVhosts(
     input: ManagementInput,
   ): Promise<ManagementResult<ManagementSnapshot>>;
+  getSessionOverview(
+    input: ManagementInput,
+  ): Promise<ManagementResult<QueueOverviewSnapshot>>;
   listSessionQueues(
     input: QueueListInput,
   ): Promise<ManagementResult<QueueSnapshot<QueuePage>>>;
@@ -664,6 +672,81 @@ export function isQueueSnapshot(value: unknown): value is QueueSnapshot {
     v.items.every(item => isQueueRow(item)) &&
     new Set(v.items.map(item => item.name)).size === v.items.length
   );
+}
+
+function isOverviewMetric(
+  value: unknown,
+  returnedRows: number,
+  complete: boolean,
+): boolean {
+  return (
+    closedObject(value, ["value", "availableRows"]) &&
+    nonnegativeInteger(value.availableRows) &&
+    value.availableRows <= returnedRows &&
+    (value.value === null
+      ? true
+      : nonnegativeInteger(value.value) &&
+        complete &&
+        returnedRows > 0 &&
+        value.availableRows === returnedRows)
+  );
+}
+
+export function isQueueOverviewSnapshot(
+  value: unknown,
+): value is QueueOverviewSnapshot {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return false;
+  const v = value as Record<string, unknown>;
+  if (
+    v.kind !== "queueOverviewSnapshot" ||
+    !closedObject(v, [
+      ...snapshotKeys,
+      "vhost",
+      "totalQueues",
+      "coverage",
+      "ready",
+      "unacknowledged",
+      "consumers",
+      "priorityQueues",
+    ]) ||
+    !isSnapshotHeader(v) ||
+    !boundedManagementText(v.vhost, 255) ||
+    queueSegmentUnsupported(v.vhost) ||
+    queueListRouteConflict(v.vhost) ||
+    !nonnegativeInteger(v.totalQueues) ||
+    !closedObject(v.coverage, ["returnedRows", "totalRows", "complete"])
+  )
+    return false;
+  const coverage = v.coverage;
+  if (
+    !nonnegativeInteger(coverage.returnedRows) ||
+    coverage.returnedRows > QUEUE_PAGE_SIZE ||
+    !nonnegativeInteger(coverage.totalRows) ||
+    coverage.totalRows !== v.totalQueues ||
+    coverage.returnedRows !== Math.min(coverage.totalRows, QUEUE_PAGE_SIZE) ||
+    typeof coverage.complete !== "boolean" ||
+    coverage.complete !== (coverage.returnedRows === coverage.totalRows) ||
+    !isOverviewMetric(v.ready, coverage.returnedRows, coverage.complete) ||
+    !isOverviewMetric(
+      v.unacknowledged,
+      coverage.returnedRows,
+      coverage.complete,
+    ) ||
+    !isOverviewMetric(v.consumers, coverage.returnedRows, coverage.complete) ||
+    !Array.isArray(v.priorityQueues) ||
+    v.priorityQueues.length > 5 ||
+    !v.priorityQueues.every(
+      row => isQueueRow(row) && typeof row.ready === "number" && row.ready > 0,
+    )
+  )
+    return false;
+  for (let index = 1; index < v.priorityQueues.length; index++)
+    if (
+      (v.priorityQueues[index - 1] as { ready: number }).ready <
+      (v.priorityQueues[index] as { ready: number }).ready
+    )
+      return false;
+  return true;
 }
 
 const exchangeFields = ["name", "type", "durable", "autoDelete", "internal"];

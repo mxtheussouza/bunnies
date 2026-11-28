@@ -49,7 +49,7 @@ describe("offline user help", () => {
     ).toContain("fechar a janela pode manter o aplicativo em execução");
     expect(
       screen.getByRole("region", {
-        name: "Funções de broker ainda indisponíveis",
+        name: "Funções adicionais ainda indisponíveis",
       }).textContent,
     ).toContain("não instruções de uso de funções já entregues");
     expect(

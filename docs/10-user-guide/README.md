@@ -9,6 +9,7 @@ Use este guia para organizar perfis locais de RabbitMQ e entender os controles d
 - [O que está disponível nesta versão](#disponibilidade)
 - [Primeiros passos e distribuição](#primeiros-passos)
 - [Conectar, acompanhar e encerrar uma sessão](#manter-sessao)
+- [Acompanhar a visão geral do vhost](#visao-geral)
 - [Consultar versões e vhosts visíveis](#informacoes-administrativas)
 - [Criar um perfil local](#criar-perfil)
 - [Selecionar um perfil e recarregar a lista](#selecionar-e-recarregar)
@@ -27,17 +28,17 @@ Use este guia para organizar perfis locais de RabbitMQ e entender os controles d
 - [Declarar uma exchange](#declarar-exchange)
 - [Criar um binding](#criar-binding)
 - [Publicar mensagem](#publicar-mensagem)
-- [Funções de broker ainda indisponíveis](#funcoes-de-broker)
+- [Funções adicionais ainda indisponíveis](#funcoes-de-broker)
 
 <a id="disponibilidade"></a>
 
 ## O que está disponível nesta versão
 
-Esta é uma versão em desenvolvimento. Você pode organizar perfis locais, configurar CA por perfil, testar autenticação HTTPS/AMQPS, conectar explicitamente uma sessão, consultar versões informadas e vhosts visíveis por HTTPS, listar, detalhar e declarar filas no vhost ativo, limpar mensagens de filas classic e quorum, usar temas e consultar a Ajuda.
+Esta é uma versão em desenvolvimento. Você pode organizar perfis locais, configurar CA por perfil, testar autenticação HTTPS/AMQPS, conectar explicitamente uma sessão, acompanhar a visão geral limitada do vhost ativo, consultar versões informadas e vhosts visíveis por HTTPS, listar, detalhar e declarar filas no vhost ativo, limpar mensagens de filas classic e quorum, usar temas e consultar a Ajuda.
 
 Salvar ou selecionar um perfil não conecta ao broker. Testar HTTPS e Testar AMQPS usam conexões transitórias. Conectar mantém uma conexão AMQPS e verifica a autenticação HTTPS periodicamente. Os dois endereços são independentes: o aplicativo não comprova que apontam ao mesmo broker.
 
-Exchanges permite consultar e declarar exchanges no vhost ativo. Publicar envia uma mensagem explícita por AMQPS no vhost ativo. Visão geral, consumo e inspeção de mensagens permanecem indisponíveis. Senhas protegidas salvas no dispositivo continuam indisponíveis; use senha somente nesta execução.
+Exchanges permite consultar e declarar exchanges no vhost ativo. Publicar envia uma mensagem explícita por AMQPS no vhost ativo. Visão geral oferece métricas limitadas das filas visíveis; consumo e inspeção de mensagens permanecem indisponíveis. Senhas protegidas salvas no dispositivo continuam indisponíveis; use senha somente nesta execução.
 
 <a id="primeiros-passos"></a>
 
@@ -56,7 +57,7 @@ Ainda não há instaladores publicados ou um fluxo de atualização automática.
 
 ## Conectar, acompanhar e encerrar uma sessão
 
-Em Conexões, selecione um perfil salvo que tenha senha disponível nesta execução e clique em Conectar. A sessão começa no vhost do Endpoint AMQPS. Para usar outro vhost temporariamente, consulte a lista no painel Informações administrativas. Os testes avulsos ficam indisponíveis enquanto há sessão ou encerramento em curso.
+Em Conexões, selecione um perfil salvo que tenha senha disponível nesta execução e clique em Conectar. A sessão começa no vhost do Endpoint AMQPS. Para usar outro vhost temporariamente, consulte a lista no painel Informações administrativas. Os testes avulsos ficam indisponíveis enquanto há sessão ou encerramento em curso. Na Visão geral, consulte um resumo HTTPS das filas visíveis no vhost da sessão.
 
 O cabeçalho identifica nome, ambiente e vhost. Produção tem texto e símbolo de alerta. Conectado significa AMQPS estabelecido e autenticação HTTPS verificada, sem comprovar saúde do cluster, permissões de recursos ou capacidade de publicação. Fluxo não verificado significa que o broker ainda não enviou indicação de bloqueio/liberação; não é teste de publicação.
 
@@ -73,9 +74,34 @@ O encerramento aguarda até um segundo pela confirmação AMQP. Se ela não cheg
 1. Confira perfil, ambiente, CA, endereços e vhost antes de conectar. Se a senha não estiver disponível, edite o perfil e informe Nova senha.
 2. Clique em Conectar e acompanhe separadamente os estados HTTPS e AMQPS no cabeçalho. Durante a abertura, Cancelar conexão permite interromper.
 3. Para trocar ambiente, encerre com Desconectar, selecione ou edite o perfil desejado e clique em Conectar novamente.
+4. Depois de conectar, abra Visão geral para acompanhar as filas e métricas disponíveis no vhost ativo.
 
 - Os formulários continuam disponíveis durante a sessão; salvar uma alteração encerra a sessão de forma conservadora. Selecionar outro perfil na lista apenas muda a seleção, mantendo o contexto ativo identificado no cabeçalho.
 - Com HTTPS disponível e AMQPS estabelecido, a sessão permite as consultas de Filas no vhost ativo.
+
+<a id="visao-geral"></a>
+
+## Acompanhar a visão geral do vhost
+
+Visão geral consulta a primeira página, ordenada por nome, com até 100 filas visíveis no vhost da sessão. A fonte é HTTPS Management. O resumo mostra o ambiente, perfil, vhost e o instante em que a leitura terminou. Produção aparece identificada no contexto.
+
+Ao abrir a tela elegível, o aplicativo inicia uma leitura. Enquanto a janela está ativa e HTTPS permanece disponível, a atualização automática agenda a próxima tentativa cinco segundos após cada conclusão. AMQPS pode estar indisponível, desde que o contexto do vhost esteja estável. Uma troca de vhost ou fechamento remoto incerto bloqueia a consulta.
+
+Filas visíveis no vhost corresponde à contagem informada pelo endpoint. As somas de mensagens prontas, entregues sem confirmação e consumidores só aparecem quando todas as filas estão cobertas e o campo existe em todas elas. Com mais de 100 filas, a contagem permanece disponível e as somas ficam indisponíveis por cobertura parcial. Cada indicador informa em quantas filas o campo estava disponível. Consumidores representa inscrições nas filas, não conexões distintas.
+
+A lista de filas com mensagens prontas mostra até cinco filas da primeira página, em ordem decrescente e com desempate pela ordem recebida. O ranking é relativo às filas consultadas com essa métrica disponível. Uma fila com backlog maior fora da primeira página não entra no ranking.
+
+Desmarque Atualização automática para pausar as tentativas. Atualizar agora respeita o intervalo mínimo de cinco segundos. Cancelar consulta interrompe a leitura em andamento. Consultas canceláveis ainda podem gerar requisições e registros no servidor.
+
+Falhas transitórias deixam o último snapshot do mesmo contexto marcado como desatualizado e a atualização volta à cadência normal. Recusa de autenticação ou permissão, vhost ausente, falha TLS, redirecionamento, limite ou resposta incompatível interrompem as tentativas automáticas até uma ação manual ou um novo contexto elegível. Ao perder autorização ou mudar de sessão, geração ou vhost, o snapshot é removido.
+
+1. Conecte um perfil em Conexões e mantenha a janela em primeiro plano com HTTPS verificado.
+2. Abra Visão geral e confira ambiente, vhost, fonte e horário da leitura.
+3. Confira a cobertura antes de interpretar as somas. A lista de filas prioritárias cobre somente a primeira página consultada.
+4. Pause a atualização automática, use Atualizar agora ou cancele a consulta conforme necessário. Use Abrir Filas para pesquisar ou detalhar uma fila e Abrir Conexões para rever a sessão.
+
+- Os nomes . e .. e o vhost detailed são recusados antes da consulta por ambiguidade de rota. A tela não usa fallback para listar filas de todos os vhosts.
+- O Bunnies conserva somente o snapshot mais recente em memória. Não cria histórico, gráficos ou alertas.
 
 <a id="informacoes-administrativas"></a>
 
@@ -419,13 +445,12 @@ O aplicativo abre um canal de confirmação por envio. Cada ação publica uma m
 
 <a id="funcoes-de-broker"></a>
 
-## Funções de broker ainda indisponíveis
+## Funções adicionais ainda indisponíveis
 
 Os itens a seguir descrevem o propósito planejado das funções, não instruções de uso de funções já entregues. Seus formulários e efeitos serão documentados junto de cada implementação aprovada.
 
 | Campo ou função | Como usar / para que serve | Exemplo fictício |
 | --- | --- | --- |
-| Visão geral e monitoramento | Apresentar informações e métricas do broker com estado e atualidade claros. Ainda não há métricas reais, gráficos ou histórico no aplicativo. | — |
 | Exclusão condicional de filas | A exclusão de filas permanece pendente de uma forma verificável de aplicar as condições no broker. | — |
 | Alterações em exchanges e bindings | Excluir exchanges e remover bindings depende de entregas próprias. A tela Exchanges permite criar e consultar bindings. | — |
 | Administração avançada e produtividade | Usuários, permissões, policies, operações em lote, favoritos e ferramentas avançadas dependem de planejamento e entregas posteriores. Não estão disponíveis nesta versão. | — |

@@ -23,6 +23,11 @@ function fixture() {
       revision: "revision",
       vhost: "/",
     })),
+    overviewContext: vi.fn(() => ({
+      profileId: "synthetic",
+      revision: "revision",
+      vhost: "/",
+    })),
   };
   const profiles = {
     connectionSnapshot: vi.fn(async () => ({
@@ -72,6 +77,49 @@ function fixture() {
 }
 afterEach(() => vi.useRealTimers());
 describe("manual management operations under session authority", () => {
+  it("returns a bounded overview and applies the five-second main-process cooldown", async () => {
+    vi.useFakeTimers({ now: new Date("2027-01-28T12:00:00.000Z") });
+    const f = fixture();
+    f.read.mockResolvedValue({
+      kind: "queueOverview",
+      vhost: "/",
+      page: 1,
+      pageCount: 1,
+      totalCount: 1,
+      filteredCount: 1,
+      items: [{ name: "fila", ready: 2, unacknowledged: 1, consumers: 1 }],
+    });
+    const request = input();
+    const result = await f.service.getSessionOverview(1, request);
+    expect(result).toMatchObject({
+      ...request,
+      kind: "queueOverviewSnapshot",
+      vhost: "/",
+      totalQueues: 1,
+      ready: { value: 2, availableRows: 1 },
+      priorityQueues: [{ name: "fila", ready: 2 }],
+    });
+    expect(f.read).toHaveBeenCalledWith(
+      expect.any(Object),
+      { kind: "queueOverview", vhost: "/" },
+      expect.any(AbortSignal),
+    );
+    await expect(
+      f.service.getSessionOverview(1, {
+        ...request,
+        operationId: randomUUID(),
+      }),
+    ).rejects.toMatchObject({ code: "BUSY" });
+    await vi.advanceTimersByTimeAsync(5000);
+    await expect(
+      f.service.getSessionOverview(1, {
+        ...request,
+        operationId: randomUUID(),
+      }),
+    ).resolves.toMatchObject({ kind: "queueOverviewSnapshot" });
+    f.service.dispose();
+  });
+
   it("does no automatic reads, returns only dated projected data, never mutates the session", async () => {
     const f = fixture();
     expect(f.read).not.toHaveBeenCalled();

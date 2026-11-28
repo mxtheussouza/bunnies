@@ -9,6 +9,7 @@ import {
   isBindingCreationSnapshot,
   isExchangeDeclarationSnapshot,
   isQueuePurgeSnapshot,
+  isQueueOverviewSnapshot,
   isExchangeSnapshot,
   type ManagementResponse,
 } from "../../shared/management";
@@ -82,6 +83,28 @@ export function registerManagementIpc(
         let value: ManagementResponse;
         const trusted = () => isTrustedSender(event, getWindow(), entry);
         switch (request.command) {
+          case "getSessionOverview": {
+            if (
+              !window.isVisible() ||
+              window.isMinimized() ||
+              !window.isFocused()
+            )
+              throw new ManagementFailure("UNAVAILABLE");
+            const invalidate = () => service.cancel(owner, request.input);
+            window.on("blur", invalidate);
+            window.on("hide", invalidate);
+            window.on("minimize", invalidate);
+            try {
+              value = await service.getSessionOverview(owner, request.input);
+            } finally {
+              window.removeListener("blur", invalidate);
+              window.removeListener("hide", invalidate);
+              window.removeListener("minimize", invalidate);
+            }
+            if (!isQueueOverviewSnapshot(value))
+              throw new ManagementFailure("RESPONSE");
+            break;
+          }
           case "cancelManagementRead":
             service.cancel(owner, request.input);
             break;

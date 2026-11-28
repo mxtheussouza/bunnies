@@ -410,7 +410,7 @@ async function run() {
       await page
         .getByRole("button", { name: "Visão geral", exact: true })
         .getAttribute("aria-disabled"),
-      "true",
+      null,
     );
     await page
       .getByRole("button", { name: "Publicar", exact: true })

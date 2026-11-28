@@ -60,6 +60,7 @@ describe("preload API", () => {
         "minimize",
         "onSessionState",
         "getBrokerInfo",
+        "getSessionOverview",
         "listSessionVhosts",
         "listSessionQueues",
         "listSessionExchanges",

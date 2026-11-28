@@ -9,7 +9,7 @@ module.exports = async function verifyHelp(
 ) {
   await page.context().setOffline(true);
   try {
-    await resize(1440, 900);
+    await resize(1400, 820);
     await page.reload();
     await page
       .getByRole("heading", { name: "Conexões", exact: true })
@@ -155,7 +155,7 @@ module.exports = async function verifyHelp(
     );
     assert.equal(page.url(), "bunnies://app/app_window/index.html");
     await window.evaluate(win => win.webContents.setZoomFactor(1));
-    await resize(1440, 900);
+    await resize(1400, 820);
     await page
       .getByRole("combobox", { name: "Tema", exact: true })
       .selectOption("light");

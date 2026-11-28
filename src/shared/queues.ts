@@ -59,6 +59,26 @@ export type QueuePage = {
   items: QueueSummary[];
 };
 
+export type QueueOverviewPage = Omit<QueuePage, "kind"> & {
+  kind: "queueOverview";
+};
+
+export type OverviewMetric = {
+  value: number | null;
+  availableRows: number;
+};
+
+export type QueueOverviewData = {
+  kind: "queueOverviewSnapshot";
+  vhost: string;
+  totalQueues: number;
+  coverage: { returnedRows: number; totalRows: number; complete: boolean };
+  ready: OverviewMetric;
+  unacknowledged: OverviewMetric;
+  consumers: OverviewMetric;
+  priorityQueues: QueueSummary[];
+};
+
 export type QueueDetail = {
   kind: "queueDetail";
   vhost: string;

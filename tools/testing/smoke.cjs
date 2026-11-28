@@ -154,7 +154,7 @@ async function smoke() {
       );
       await writeFile(file, Buffer.from(png, "base64"));
     }
-    await resize(1440, 900);
+    await resize(1400, 820);
     const measuredContrast = [];
     const acceptedPairs = JSON.parse(
       await readFile(
@@ -280,9 +280,31 @@ async function smoke() {
     );
     for (const name of ["Visão geral"]) {
       const button = page.getByRole("button", { name, exact: true });
-      assert.equal(await button.getAttribute("aria-disabled"), "true");
+      assert.equal(await button.getAttribute("aria-disabled"), null);
       await button.focus();
       await page.keyboard.press("Enter");
+      await page
+        .getByRole("heading", { name: "Visão geral", exact: true })
+        .waitFor();
+      await page
+        .getByText("Conecte uma sessão com HTTPS disponível em Conexões.")
+        .waitFor();
+      assert.ok(
+        await page.evaluate(
+          () => document.documentElement.scrollWidth <= window.innerWidth + 1,
+        ),
+      );
+      await page.screenshot({ path: "out/ui-8a-overview-light.png" });
+      await window.evaluate(win => win.webContents.setZoomFactor(2));
+      await page.waitForFunction(() => window.innerWidth <= 720);
+      assert.ok(
+        await page.evaluate(
+          () => document.documentElement.scrollWidth <= window.innerWidth + 1,
+        ),
+      );
+      await captureNative("out/ui-8a-overview-zoom200.png");
+      await window.evaluate(win => win.webContents.setZoomFactor(1));
+      await page.getByRole("button", { name: "Conexões", exact: true }).click();
       assert.equal(page.url(), entry);
       await page
         .getByRole("heading", { name: "Conexões", exact: true })
@@ -449,7 +471,7 @@ async function smoke() {
       ),
     );
     await window.evaluate(win => win.webContents.setZoomFactor(1));
-    await resize(1440, 900);
+    await resize(1400, 820);
     await page
       .getByRole("combobox", { name: "Tema", exact: true })
       .selectOption("light");
@@ -585,6 +607,7 @@ async function smoke() {
         migration: true,
         offline: true,
         navigation: true,
+        overviewDisconnectedState: true,
         focus: true,
         compactPanel: true,
         zoom200: true,

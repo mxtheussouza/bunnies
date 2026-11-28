@@ -106,11 +106,11 @@ sem autorizar a execução da 3A.
 
 ## Estado e retomada
 
-- Etapa atual: **7A — publicação AMQPS concluída e aprovada**.
-- Última etapa concluída e aprovada: **7A — publicação AMQPS com confirmações**.
-- Última entrega registrada: `feat(messages): add confirmed AMQPS publishing` em `main`, com pai `967b47e`.
+- Etapa atual: **8A — Visão geral do vhost e atualização limitada**, concluída e aprovada.
+- Última etapa concluída e aprovada: **8A — Visão geral do vhost e atualização limitada**.
+- Última entrega registrada: `feat(dashboard): add vhost overview` em `main`; hash verificável por `git log -1`.
 - Mudança da barra macOS em `9401448` preservada.
-- Próxima ação: aguardar solicitação para preparar o próximo contrato.
+- Próxima ação: aguardar instrução do proprietário; sem push ou próxima etapa autorizados.
 
 Ao retomar, ler este arquivo, [PROJECTS_STATUS.md](PROJECTS_STATUS.md), a avaliação tecnológica, o
 [roadmap](docs/05-roadmap/roadmap.md), o [estado atual](docs/05-roadmap/current-stage.md)
@@ -831,3 +831,13 @@ e o ASAR conferiram com a revisão apresentada. O aceite mantém as
 limitações de plataforma e de topologia registradas nas
 [evidências](docs/07-testing/publishing-7a.md). A Etapa 8 segue
 sujeita a solicitação e contrato próprios.
+
+## Conclusão aprovada — 8A
+
+“Continue” iniciou a preparação após `2171a80`; “Aprovo” aceitou a execução. O
+[contrato 8A](docs/05-roadmap/roadmap.md#contrato-8a--visão-geral-do-vhost-e-atualização-limitada)
+está Accepted para execução. Gate pré-UI passou sete verificações por versão
+em RabbitMQ 4.4.0 e 4.3.6 isolados. Integração, Guia/Ajuda, check, package,
+14 smokes e matriz final de 66 verificações no executável passaram em macOS arm64.
+Em 2026-11-28, “Aprovo” aceitou a conclusão e autorizou o commit local
+`feat(dashboard): add vhost overview`. Sem push ou próxima etapa autorizados.

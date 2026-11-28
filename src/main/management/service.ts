@@ -9,6 +9,7 @@ import type {
   QueueDeclarationInput,
   QueueDeclarationSnapshot,
   QueuePurgeSnapshot,
+  QueueOverviewSnapshot,
 } from "../../shared/management";
 import type { ProfileEnvironment } from "../../shared/profiles";
 import {
@@ -40,7 +41,11 @@ import type { SelectSessionVhostInput } from "../../shared/session";
 import { queueRouteError } from "./queueRead";
 import { assertExchangeRoute } from "./exchangeRead";
 import { VhostCatalog } from "./vhostCatalog";
-type ResourceKind = Exclude<ManagementQuery["kind"], "broker" | "vhosts">;
+import { summarizeQueueOverview } from "./overview";
+type ResourceKind = Exclude<
+  ManagementQuery["kind"],
+  "broker" | "vhosts" | "queueOverview"
+>;
 type Read =
   | "broker"
   | "vhosts"
@@ -59,7 +64,8 @@ type Active = {
     | "declaration"
     | "exchangeDeclaration"
     | "bindingCreation"
-    | "purge";
+    | "purge"
+    | "overview";
   controller: AbortController;
   confirmation?: Promise<boolean>;
 };
@@ -75,6 +81,7 @@ const PURGE_CONFIRMATION_TIMEOUT_MS = 60_000;
 
 export class ManagementService {
   private active?: Active;
+  private lastOverview?: { sessionId: string; completedAt: number };
   private disposed = false;
   private unsubscribe: () => void;
   private catalog = new VhostCatalog();
@@ -105,12 +112,14 @@ export class ManagementService {
     if (this.disposed || this.active !== a)
       throw new ManagementFailure("CONFLICT");
     try {
-      return this.sessions.managementContext(
-        a.owner,
-        a.input,
-        a.requireAmqps,
-        awaitingNativeDialog,
-      );
+      return a.kind === "overview"
+        ? this.sessions.overviewContext(a.owner, a.input)
+        : this.sessions.managementContext(
+            a.owner,
+            a.input,
+            a.requireAmqps,
+            awaitingNativeDialog,
+          );
     } catch (error) {
       throw new ManagementFailure(
         error instanceof ProfileFailure && error.code === "CONFLICT"
@@ -179,6 +188,59 @@ export class ManagementService {
         return { ...header, ...data, selectionId };
       },
     );
+  }
+
+  async getSessionOverview(
+    owner: number,
+    input: ManagementInput,
+  ): Promise<QueueOverviewSnapshot> {
+    const previous = this.lastOverview;
+    if (
+      previous?.sessionId === input.sessionId &&
+      Date.now() - previous.completedAt < 5000
+    )
+      throw new ManagementFailure("BUSY");
+    let started = false;
+    try {
+      return await this.run(owner, input, "overview", false, async a => {
+        const context = this.context(a);
+        const query: ManagementQuery = {
+          kind: "queueOverview",
+          vhost: context.vhost,
+        };
+        const routeError = queueRouteError(query);
+        if (routeError) throw new ManagementFailure(routeError);
+        const profile = await this.profiles.connectionSnapshot(
+          context.profileId,
+          context.revision,
+        );
+        a.controller.signal.throwIfAborted();
+        this.context(a);
+        started = true;
+        const data = await this.read(profile, query, a.controller.signal);
+        a.controller.signal.throwIfAborted();
+        this.context(a);
+        await this.profiles.assertRevision(context.revision);
+        a.controller.signal.throwIfAborted();
+        this.context(a);
+        if (data.kind !== "queueOverview" || data.vhost !== context.vhost)
+          throw new ManagementFailure("RESPONSE");
+        return {
+          sessionId: input.sessionId,
+          generation: input.generation,
+          operationId: input.operationId,
+          source: "https-management",
+          checkedAt: new Date().toISOString(),
+          ...summarizeQueueOverview(data),
+        };
+      });
+    } finally {
+      if (started)
+        this.lastOverview = {
+          sessionId: input.sessionId,
+          completedAt: Date.now(),
+        };
+    }
   }
 
   async declareQueue(
@@ -548,7 +610,7 @@ export class ManagementService {
     if (
       a &&
       a.owner === owner &&
-      a.kind === kind &&
+      (a.kind === kind || (kind === "read" && a.kind === "overview")) &&
       a.input.operationId === input.operationId &&
       a.input.sessionId === input.sessionId &&
       a.input.generation === input.generation

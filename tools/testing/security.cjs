@@ -55,6 +55,7 @@ module.exports = async function verifySecurity(application, page) {
       "listSessionQueues",
       "listSessionExchanges",
       "getSessionExchange",
+      "getSessionOverview",
       "listSessionExchangeBindings",
       "getSessionQueue",
       "declareSessionQueue",

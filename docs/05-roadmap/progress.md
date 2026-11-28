@@ -1322,3 +1322,49 @@ local `feat(messages): add confirmed AMQPS publishing` aguardam aceite.
 o ASAR coincidiram com a revisão apresentada. A aprovação abrange
 o recorte verificado em macOS arm64 e brokers de nó único.
 [Evidências](../07-testing/publishing-7a.md).
+
+## 2027-01-28 — Contrato 8A proposto
+
+“Continue” iniciou a preparação após `2171a80`. O
+[contrato 8A](roadmap.md#contrato-8a--visão-geral-do-vhost-e-atualização-limitada)
+propõe uma consulta paginada de filas por atualização, métricas
+condicionadas à cobertura e atualização de pelo menos 5 s entre
+a conclusão e a próxima leitura. A execução aguarda aceite e
+começa pelo gate em RabbitMQ 4.4.0 e 4.3.6 isolados.
+
+## 2027-01-28 — 8A autorizada; preparação do gate
+
+“Aprovo” aceitou o contrato. A execução começou pela atualização do harness
+RabbitMQ próprio para exercitar consulta única da página 1, métricas,
+cobertura, rotas, contexto e estatísticas nos brokers oficiais fixados.
+Gate ainda não executado; UI e integração dependem de seu resultado.
+
+## 2027-01-28 — Gate 8A aprovado; integração iniciada
+
+O gate passou sete verificações em cada RabbitMQ 4.4.0/4.3.6 arm64, incluindo
+contagens 0/1/100/101, projeção, métricas, stats desativadas, backlog fora da
+página e rotas/vhosts especiais. Cleanup dos recursos próprios foi confirmado.
+Primeira rodada e correções do harness estão registradas no PROJECTS. A tela,
+IPC, documentação de funcionalidade e pacote continuam em execução.
+
+## 2026-11-28 — 8A pronta para revisão
+
+Implementação e documentação 8A concluídas para revisão. `npm run check` passou
+com 339 testes/44 arquivos e seis testes Node; package macOS arm64, 14 smokes e
+66 verificações reais (33 em RabbitMQ 4.4.0 e 33 em 4.3.6) passaram no mesmo
+ASAR. Gate pré-UI repetido passou sete verificações por versão. Visão geral foi
+verificada no smoke sem sessão, em zoom 200% e na matriz conectada; cleanup
+confirmado. [Evidências e limitações](../07-testing/overview-8a.md).
+
+Ajustes registrados: allowlist de segurança atualizada para o método nomeado
+42; harness da matriz passou a selecionar novamente o perfil após voltar à tela
+Conexões; erros terminais agora limpam snapshots anteriores e têm testes próprios.
+Guia/Ajuda, requisitos, M02/M07 e histórico sincronizados. Conclusão/commit
+aguardam aceite do proprietário. Sem push ou Etapa 5.
+
+## 2026-11-28 — Conclusão da 8A aprovada
+
+“Aprovo” aceitou a conclusão da 8A e autorizou o commit local
+`feat(dashboard): add vhost overview`. O aceite mantém os limites descritos nas
+[evidências](../07-testing/overview-8a.md). Sem push ou autorização da próxima
+etapa.

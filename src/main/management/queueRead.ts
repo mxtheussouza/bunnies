@@ -12,11 +12,13 @@ import {
   type QueueConsumer,
   type QueueDetail,
   type QueuePage,
+  type QueueOverviewPage,
   type QueueSummary,
 } from "../../shared/queues";
 
 export type QueueQuery =
   | { kind: "queuePage"; vhost: string; page: number; search?: string }
+  | { kind: "queueOverview"; vhost: string }
   | { kind: "queueDetail"; vhost: string; name: string };
 
 const queueColumns = [
@@ -39,6 +41,13 @@ const detailColumns = [
   "consumer_details.active",
   "consumer_details.ack_required",
 ];
+const overviewColumns = [
+  "name",
+  "vhost",
+  "messages_ready",
+  "messages_unacknowledged",
+  "consumers",
+];
 
 export function queueRouteError(query: QueueQuery) {
   if (
@@ -46,7 +55,10 @@ export function queueRouteError(query: QueueQuery) {
     (query.kind === "queueDetail" && queueSegmentUnsupported(query.name))
   )
     return "QUEUE_SEGMENT";
-  if (query.kind === "queuePage" && queueListRouteConflict(query.vhost))
+  if (
+    (query.kind === "queuePage" || query.kind === "queueOverview") &&
+    queueListRouteConflict(query.vhost)
+  )
     return "QUEUE_LIST_ROUTE";
 }
 
@@ -64,6 +76,19 @@ export function queueItemPath(vhost: string, name: string): string | undefined {
 }
 
 export function queuePath(query: QueueQuery): string | undefined {
+  if (query.kind === "queueOverview") {
+    if (!boundedManagementText(query.vhost, 255)) return undefined;
+    const path = "/api/queues/" + encodeURIComponent(query.vhost);
+    const params = new URLSearchParams({
+      pagination: "true",
+      page_size: String(QUEUE_PAGE_SIZE),
+      page: "1",
+      sort: "name",
+      use_regex: "false",
+      columns: overviewColumns.join(","),
+    });
+    return path + "?" + params;
+  }
   if (query.kind === "queueDetail") {
     const path = queueItemPath(query.vhost, query.name);
     return (
@@ -161,7 +186,7 @@ function projectedConsumers(value: unknown) {
 export function parseQueueBody(
   value: unknown,
   query: QueueQuery,
-): QueuePage | QueueDetail {
+): QueuePage | QueueOverviewPage | QueueDetail {
   const data = record(value);
   if (query.kind === "queueDetail") {
     const queue = summary(data, query.vhost);
@@ -191,15 +216,19 @@ export function parseQueueBody(
   const totalCount = count(data.total_count);
   const filteredCount = count(data.filtered_count);
   const pageCount = count(data.page_count);
+  const page = query.kind === "queueOverview" ? 1 : query.page;
+  const requiresUnfiltered =
+    query.kind === "queueOverview" ||
+    (query.kind === "queuePage" && query.search === undefined);
   const expectedSize = Math.min(
     QUEUE_PAGE_SIZE,
-    Math.max(0, filteredCount - (query.page - 1) * QUEUE_PAGE_SIZE),
+    Math.max(0, filteredCount - (page - 1) * QUEUE_PAGE_SIZE),
   );
   if (
-    data.page !== query.page ||
+    data.page !== page ||
     data.page_size !== QUEUE_PAGE_SIZE ||
     filteredCount > totalCount ||
-    (query.search === undefined && filteredCount !== totalCount) ||
+    (requiresUnfiltered && filteredCount !== totalCount) ||
     pageCount !== Math.ceil(filteredCount / QUEUE_PAGE_SIZE) ||
     !Array.isArray(data.items) ||
     data.item_count !== expectedSize ||
@@ -211,7 +240,7 @@ export function parseQueueBody(
   return {
     kind: query.kind,
     vhost: query.vhost,
-    page: query.page,
+    page,
     pageCount,
     totalCount,
     filteredCount,

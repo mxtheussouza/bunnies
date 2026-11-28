@@ -1,5 +1,9 @@
 import type { HttpsProbeInput } from "../connections/httpsProbe";
-import type { QueueDetail, QueuePage } from "../../shared/queues";
+import type {
+  QueueDetail,
+  QueueOverviewPage,
+  QueuePage,
+} from "../../shared/queues";
 import type { ExchangeData } from "../../shared/exchanges";
 import {
   exchangePath,
@@ -30,13 +34,22 @@ export { ManagementFailure } from "./httpsTransport";
 type BrokerQuery = { kind: "broker" } | { kind: "vhosts"; vhost: string };
 export type ManagementQuery = BrokerQuery | QueueQuery | ExchangeQuery;
 type ManagementData =
-  BrokerData | VhostsData | QueuePage | QueueDetail | ExchangeData;
+  | BrokerData
+  | VhostsData
+  | QueuePage
+  | QueueOverviewPage
+  | QueueDetail
+  | ExchangeData;
 export function parseManagementBody(
   value: unknown,
   query: ManagementQuery,
 ): ManagementData {
   if (!managementDepthOk(value)) throw new ManagementFailure("RESPONSE");
-  if (query.kind === "queuePage" || query.kind === "queueDetail")
+  if (
+    query.kind === "queuePage" ||
+    query.kind === "queueOverview" ||
+    query.kind === "queueDetail"
+  )
     return parseQueueBody(value, query);
   if (
     query.kind === "exchangePage" ||
@@ -95,6 +108,7 @@ function managementPath(query: ManagementQuery) {
     case "vhosts":
       return "/api/vhosts?disable_stats=true&columns=name&sort=name";
     case "queuePage":
+    case "queueOverview":
     case "queueDetail": {
       const error = queueRouteError(query);
       if (error) throw new ManagementFailure(error);

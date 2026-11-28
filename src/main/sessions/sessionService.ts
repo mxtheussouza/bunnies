@@ -136,6 +136,19 @@ export class SessionService {
       vhost: c.snapshot.profile.vhost,
     };
   }
+  overviewContext(
+    owner: number,
+    ref: { sessionId: string; generation: number },
+  ) {
+    const context = this.context;
+    const management = this.managementContext(owner, ref);
+    if (
+      context?.snapshot.switching ||
+      context?.snapshot.amqps.error === "AMQP_REMOTE_UNCONFIRMED"
+    )
+      throw new ProfileFailure("UNAVAILABLE");
+    return management;
+  }
   private live(c: Context) {
     return this.context === c && c.snapshot.desired && !this.disposed;
   }

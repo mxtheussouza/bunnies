@@ -75,7 +75,7 @@ describe("offline application shell", () => {
       screen
         .getByRole("button", { name: "Visão geral" })
         .getAttribute("aria-disabled"),
-    ).toBe("true");
+    ).toBeNull();
     expect(getInfo).not.toHaveBeenCalled();
     expect(screen.queryByRole("table")).toBeNull();
     expect(screen.queryByRole("button", { name: "Testar conexão" })).toBeNull();
@@ -94,6 +94,26 @@ describe("offline application shell", () => {
     expect(screen.getByText("Conecte uma sessão em Conexões.")).toBeTruthy();
     expect(screen.queryByRole("table")).toBeNull();
     expect(location.href).toBe(url);
+  });
+  it("opens the overview destination and gives a session-specific empty state", async () => {
+    renderApp();
+    await userEvent
+      .setup()
+      .click(screen.getByRole("button", { name: "Visão geral" }));
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe(
+      "Visão geral",
+    );
+    expect(
+      screen.getByText("Conecte uma sessão com HTTPS disponível em Conexões."),
+    ).toBeTruthy();
+    expect(
+      screen
+        .getByRole("button", { name: "Visão geral" })
+        .getAttribute("aria-current"),
+    ).toBe("page");
+    expect(
+      screen.queryByText("Consultando filas visíveis neste vhost…"),
+    ).toBeNull();
   });
   it("navigates locally to About, presents real metadata and returns focus to the heading", async () => {
     renderApp();

@@ -29,7 +29,7 @@ A 5C.1 foi concluída e aprovada após o gate, os smokes e a matriz do pacote.
 | 5 | Filas e proteção das operações destrutivas | 5A, 5B e 5C.1 concluídas, aprovadas e registradas. Exclusão condicional aguarda solução no broker |
 | 6 | Exchanges e bindings | 6A concluída e aprovada. 6B concluída e aprovada após validação em macOS arm64. Gate 6C aprovado. Exclusão de exchanges permanece indisponível. 6D concluída e aprovada após validação em macOS arm64. Gate 6E aprovado. Remoção de bindings permanece indisponível |
 | 7 | Publicação AMQP, confirmações e falhas de rede | 7A concluída e aprovada após verificação em macOS arm64. Commit local autorizado |
-| 8 | Dashboard e monitoramento básico | Proposta |
+| 8 | Dashboard e monitoramento básico | Contrato 8A proposto. Execução aguarda aprovação |
 | 9 | Homologação integrada, segurança e compatibilidade do MVP | Proposta |
 | 10 | Instaladores, estratégia de assinatura e validação por SO | Proposta |
 | 11 | Release aprovada; publicação com autorização específica | Proposta |
@@ -2968,3 +2968,157 @@ commit local aguardam aceite. [Evidências](../07-testing/publishing-7a.md).
 `feat(messages): add confirmed AMQPS publishing` em 2027-01-28.
 Os 41 arquivos e o ASAR corresponderam à revisão. Os limites de
 homologação permanecem nas [evidências](../07-testing/publishing-7a.md).
+
+## Contrato 8A — Visão geral do vhost e atualização limitada
+
+**Accepted para execução em 2027-01-28.** Base `2171a80` na branch `main`, após a 7A aprovada. “Aprovo” aceitou este contrato e o gate pré-UI. A integração depende do resultado aprovado do gate.
+A etapa propõe usar métricas disponíveis no vhost da sessão para
+apoiar o diagnóstico de filas, com atualização limitada e indicação
+de escopo, fonte, instante e cobertura. Rastreabilidade em M02,
+M07, FR-006/021/022 e MVP-D01/O01.
+
+| Campo | Proposta |
+| --- | --- |
+| Escopo e tarefas | Validar fonte e agregação em brokers isolados. Integrar a tela Visão geral, atualização automática e manual, cancelamento e apresentação de dados parciais |
+| Dependências | Sessão 4A.2C, contexto de vhost 4B.2, transporte e paginação 5A, navegação 3A e ADRs 0002/0003/0005/0009 |
+| Riscos | Confundir recorte de página com total, expor dados de outro vhost, somar campos ausentes, sobrecarregar a consulta e aceitar respostas de contexto anterior |
+| Resultado esperado | Visão geral do vhost com contagem de filas visíveis, métricas quando houver cobertura suficiente, filas prioritárias e informação sobre conectividade |
+| Impacto documental | Após a implementação, registrar M02/M07, requisitos, evidências e limites. Atualizar a fonte canônica do Guia/Ajuda e gerar o Markdown ligado ao README |
+
+### Decisões propostas
+
+1. **8A-D01 — Fonte e custo.** Uma leitura por atualização. Reusar
+   o transporte e o parser paginado da 5A para `GET /api/queues/{vhost}`,
+   página 1 com até 100 filas, ordenada por `name`. Fixar a projeção
+   `name,vhost,messages_ready,messages_unacknowledged,consumers` no main.
+   O envelope precisa ter contagens de paginação coerentes,
+   `filtered_count` igual a `total_count` e linhas com nomes únicos
+   do vhost exato. Preservar prefixo, TLS/hostname, encoding identity,
+   256 KiB de corpo, 16 KiB de cabeçalhos, profundidade JSON 16 e prazo
+   total de 10 s. Recusar `detailed`, `.` e `..` antes do I/O, com os
+   diagnósticos da 5A. O recorte usa exclusivamente a primeira
+   página desse endpoint, com ordenação por campo básico no broker.
+2. **8A-D02 — Cobertura e agregação.** Exibir `total_count` como
+   **Filas visíveis no vhost**, inclusive zero quando o envelope vazio
+   for válido. Cada soma de prontas, entregues sem confirmação e
+   consumidores exige a coleção visível completa, ao menos uma fila e
+   o campo presente em todas as linhas. Validar inteiros seguros
+   em cada soma. Acima de 100 filas, manter a contagem de filas e
+   marcar as somas como indisponíveis por cobertura parcial. Campos
+   ausentes ou soma insegura afetam a própria métrica. Zero explícito,
+   métrica indisponível e lista vazia têm estados distintos. A soma de
+   consumidores representa inscrições nas filas visíveis. O snapshot
+   indica a origem HTTPS Management, o vhost e o instante em que o
+   Bunnies concluiu a leitura.
+3. **8A-D03 — Filas prioritárias e interface.** No main, selecionar
+   até cinco filas com prontas acima de zero, ordenadas por esse valor
+   decrescente, com desempate pela ordem da página. Identificar o
+   ranking como relativo às filas consultadas com métricas disponíveis.
+   Informar quantas filas foram consultadas e quantas têm o campo.
+   Mostrar estado vazio e dados indisponíveis
+   com mensagens próprias. A tela reaproveita cabeçalho de ambiente,
+   conexão, vhost e indicadores HTTPS/AMQPS, além de ações para abrir
+   Filas e Conexões. Usar os tokens e a navegação aprovados na 3A.
+4. **8A-D04 — Autoridade e IPC.** Adicionar `getSessionOverview`
+   ao canal `bunnies:management` (41 → 42 métodos específicos) e
+   reutilizar `cancelManagementRead`. O pedido contém os IDs de sessão,
+   geração e operação. O main identifica o dono pelo remetente do IPC,
+   deriva vhost, endpoint, autorização e revisão. Revalidar antes do
+   I/O e antes de responder. A sessão precisa estar ativa, em primeiro plano,
+   com HTTPS disponível e contexto de vhost estável. AMQPS indisponível
+   permite leitura nesse contexto, com o estado de mensageria visível.
+   Uma troca de vhost em andamento ou com fechamento remoto incerto
+   bloqueia o resumo. Preservar a autoridade das operações 5A–7A.
+   Devolver somente métricas, cobertura, até cinco filas, instante,
+   correlação e diagnóstico sanitizado. O renderer confere a resposta
+   contra o contexto atual antes de exibir.
+5. **8A-D05 — Cadência e ciclo de vida.** Usar um agendador da tela
+   Visão geral, ativo apenas enquanto a página visível estiver com
+   contexto elegível. Uma tentativa imediata na entrada quando
+   houver vaga e o intervalo mínimo tiver sido cumprido. Programar a
+   próxima 5 s após a conclusão. O main aplica o mesmo intervalo mínimo às leituras
+   da Visão geral na sessão, inclusive manuais, compartilhando a única
+   vaga administrativa existente. `whoami` permanece independente,
+   com até duas leituras HTTPS simultâneas no total. Permitir pausar
+   o automático, cancelar a leitura em curso e atualizar manualmente
+   quando a vaga e o intervalo permitirem. Sem fila de pedidos,
+   sobreposição ou rajada na retomada. Deferir a tentativa quando
+   houver outra operação administrativa em curso. Falhas transitórias
+   voltam à cadência normal. Recusa de autenticação ou permissão,
+   vhost indisponível, falha TLS, redirecionamento, limitação explícita
+   ou resposta incompatível suspendem o automático até ação explícita
+   ou novo contexto elegível.
+6. **8A-D06 — Retenção e isolamento.** Cancelar e descartar respostas
+   tardias em saída da página, background, suspensão, reload,
+   desconexão e troca de contexto. Conservar apenas o último snapshot
+   da página em memória, marcado desatualizado durante pausa ou falha
+   transitória do mesmo contexto. Limpar ao perder autorização ou
+   mudar sessão, geração, revisão ou vhost. Usar a origem da última
+   leitura para indicar atualidade. O escopo desta etapa fica restrito
+   a métricas de filas por vhost e a conexão existente. Administração
+   de broker, métricas globais, séries históricas, alertas, dependências
+   e release exigem recortes próprios.
+
+### Critérios de aceitação
+
+1. **8A-01.** Validar o adapter em RabbitMQ 4.4.0 e 4.3.6 de nó
+   único, imagens oficiais fixadas por digest e recursos isolados
+   do harness. Usar prefixo Management, `/`, vhost com percentual
+   literal e filas homônimas em outro vhost. Conferir uma única
+   leitura da página 1 por atualização e recusa pré-I/O dos
+   segmentos conhecidos da 5A.
+2. **8A-02.** Exercitar vhosts com 0, 1, 100 e 101 filas visíveis.
+   Medir métricas presentes e parciais, estatísticas desativadas,
+   zero explícito, soma fora da faixa segura e ranking com empate.
+   Incluir fila com backlog maior fora da página e comprovar
+   o rótulo correto do recorte e a ausência de totais parciais.
+3. **8A-03.** Exercitar conta de acesso limitado, vhost negado,
+   HTTPS disponível com AMQPS indisponível, recuperação, troca de
+   vhost, TLS inválido, redirecionamento, corpo acima do limite e
+   envelope/linhas de contexto incorreto. Conferir perda de dados
+   anteriores ao perder autorização e ausência de fallback global.
+4. **8A-04.** Com relógio controlado e respostas lentas, provar
+   intervalo mínimo de 5 s contado após a conclusão, uma única vaga,
+   concorrência com ações manuais, cancelamento, pausa em background,
+   retomada, falha transitória, resposta tardia e supressão de
+   repetição automática em falha terminal.
+5. **8A-05.** Verificar IPC do remetente/frame, DTO, correlação,
+   cancelamento cruzado e guarda de vhost antes e depois da leitura.
+   Conferir estados de carregamento, vazio, erro, parcial, pausado e
+   desatualizado, produção identificada, teclado, foco, temas e 200%.
+6. **8A-06.** Com o gate aprovado, integrar a tela e sincronizar
+   Guia/Ajuda, M02/M07, requisitos e histórico. Rodar check, package,
+   14 smokes existentes, smoke da Visão geral e matriz do mesmo ASAR.
+   Registrar testes, limpeza dos brokers, SO/CPU e limitações reais
+   antes do aceite de conclusão.
+
+O gate cobre as rotas e a agregação antes da integração. Divergência
+que exija alterar contrato, permissões ou fonte retorna à decisão
+do proprietário antes de trabalho dependente.
+
+Após o aceite, as mudanças previstas são `src/main/management` para
+derivação do resumo e controle da vaga, `src/main/sessions` para a
+autoridade do contexto de leitura e `src/main/ipc` para a operação.
+O DTO e as guardas ficam em `src/shared` e `src/preload`. A página
+fica em `src/renderer/pages`, com agendador em `src/renderer/monitoring`
+e navegação no shell. A execução inclui testes próximos às unidades,
+harness em `tools/testing`, guias, documentação dos módulos e evidências
+em `docs/07-testing`.
+
+A referência HTTP documenta paginação da lista de filas por vhost.
+Nos fontes fixados, ordenação básica permite paginar antes de coletar
+os campos estendidos. Ordenação por métrica pode exigir coletar campos
+para o conjunto todo. O gate deve medir resposta e cobertura na matriz,
+incluindo as configurações de estatísticas. A [5A](../07-testing/queues-5a.md)
+documenta o recorte da listagem e as colisões tratadas.
+[Referência da API](https://www.rabbitmq.com/docs/http-api-reference),
+[Implementação 4.4.0](https://github.com/rabbitmq/rabbitmq-server/blob/v4.4.0/deps/rabbitmq_management/src/rabbit_mgmt_util.erl),
+[Implementação 4.3.6](https://github.com/rabbitmq/rabbitmq-server/blob/v4.3.6/deps/rabbitmq_management/src/rabbit_mgmt_util.erl)
+e [Configuração de estatísticas](https://www.rabbitmq.com/docs/management).
+
+**8A pronta para revisão em 2026-11-28.** O gate do adapter/agregador passou sete
+verificações em cada versão fixada. Check final com 339 testes/44 arquivos e seis
+testes Node, package, 14 smokes e matriz final de 66 verificações reais passaram
+em macOS arm64. Resultados e limitações constam nas
+[evidências 8A](../07-testing/overview-8a.md). Conclusão/commit ainda aguardam
+aceite próprio; esta atualização não autoriza a etapa seguinte.

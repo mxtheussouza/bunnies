@@ -255,6 +255,70 @@ it("rejects duplicate or foreign queues and incoherent pagination from the HTTPS
   }
 });
 
+describe("vhost overview queue reads", () => {
+  const overviewQuery = { kind: "queueOverview", vhost: "literal%2F" } as const;
+  const envelope = {
+    page: 1,
+    page_size: 100,
+    page_count: 1,
+    total_count: 1,
+    filtered_count: 1,
+    item_count: 1,
+    items: [
+      {
+        name: "same-name",
+        vhost: "literal%2F",
+        messages_ready: 3,
+        messages_unacknowledged: 2,
+        consumers: 1,
+      },
+    ],
+  };
+
+  it("accepts only a complete first page with exact vhost and unique names", () => {
+    expect(parseManagementBody(envelope, overviewQuery)).toMatchObject({
+      kind: "queueOverview",
+      vhost: "literal%2F",
+      page: 1,
+      totalCount: 1,
+      filteredCount: 1,
+      items: [{ name: "same-name", ready: 3, unacknowledged: 2, consumers: 1 }],
+    });
+    for (const body of [
+      { ...envelope, filtered_count: 0 },
+      { ...envelope, items: [{ ...envelope.items[0], vhost: "/" }] },
+      {
+        ...envelope,
+        items: [envelope.items[0], envelope.items[0]],
+        item_count: 2,
+      },
+      { ...envelope, items: [{ ...envelope.items[0], consumers: -1 }] },
+    ])
+      expect(() => parseManagementBody(body, overviewQuery)).toThrow(
+        "Invalid queue response",
+      );
+  });
+
+  it("uses a fixed reduced projection and rejects ambiguous segments before I/O", async () => {
+    let route = "";
+    const input = await server((request, response) => {
+      route = request.url ?? "";
+      response.setHeader("Content-Type", "application/json");
+      response.end(JSON.stringify(envelope));
+    });
+    await readManagement(input, overviewQuery, signal());
+    expect(route).toBe(
+      "/api/queues/literal%252F?pagination=true&page_size=100&page=1&sort=name&use_regex=false&columns=name%2Cvhost%2Cmessages_ready%2Cmessages_unacknowledged%2Cconsumers",
+    );
+    for (const vhost of [".", "..", "detailed"])
+      await expect(
+        readManagement(input, { kind: "queueOverview", vhost }, signal()),
+      ).rejects.toMatchObject({
+        code: vhost === "detailed" ? "QUEUE_LIST_ROUTE" : "QUEUE_SEGMENT",
+      });
+  });
+});
+
 describe("scoped exchange reads", () => {
   const summary = {
     name: "exchange/%2F",

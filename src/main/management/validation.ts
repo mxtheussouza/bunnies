@@ -48,6 +48,7 @@ export function parseManagementRequest(v: unknown): ManagementRequest | null {
         ? { command: v.command, input: v.input }
         : null;
     case "getBrokerInfo":
+    case "getSessionOverview":
     case "listSessionVhosts":
     case "cancelManagementRead":
     case "cancelBindingCreation":

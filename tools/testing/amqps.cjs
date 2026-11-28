@@ -361,7 +361,7 @@ async function run() {
       await page
         .getByRole("button", { name: "Visão geral", exact: true })
         .isDisabled(),
-      true,
+      false,
     );
     await page
       .getByRole("button", { name: "Publicar", exact: true })

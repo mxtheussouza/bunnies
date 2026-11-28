@@ -17,10 +17,13 @@ const snapshot = {
   checkedAt: "2026-10-30T12:00:00.000Z",
 };
 describe("closed management boundary DTOs", () => {
-  it("only accepts the three named commands with exact UUID/context inputs", () => {
+  it("accepts only named commands with exact UUID/context inputs", () => {
     expect(
       parseManagementRequest({ command: "listSessionVhosts", input }),
     ).toBeTruthy();
+    expect(
+      parseManagementRequest({ command: "getSessionOverview", input }),
+    ).toEqual({ command: "getSessionOverview", input });
     for (const value of [
       { command: "getCurrentVhostInfo", input },
       { command: "listSessionVhosts", input: { ...input, page: 1 } },
